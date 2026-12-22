@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Guests may only be told apart from each other by looking the originals up. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- Stands in for the signature permissions guests declare for their own receivers. -->
+    <permission
+        android:name="${applicationId}.permission.GUEST"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.permission.GUEST" />
+
+    <application>
+        <activity
+            android:name=".host.TrampolineActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/AppClone.Stub.Translucent" />
+        <receiver
+            android:name=".host.TrampolineReceiver"
+            android:exported="false" />
+        <provider
+            android:name=".host.HostProvider"
+            android:authorities="${applicationId}.host"
+            android:exported="false" />
+    </application>
+</manifest>

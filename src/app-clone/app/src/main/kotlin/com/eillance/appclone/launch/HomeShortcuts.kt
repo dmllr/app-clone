@@ -1,0 +1,35 @@
+package com.eillance.appclone.launch
+
+import android.content.Context
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
+import com.eillance.appclone.apk.Badge
+import com.eillance.appclone.engine.Profile
+import com.eillance.appclone.icon.IconRenderer
+
+/** Shortcuts to profiles on the home screen. */
+class HomeShortcuts(private val context: Context) {
+    private val shortcuts = context.getSystemService(ShortcutManager::class.java)
+
+    /** Lets the launcher ask where to put the shortcut. Returns false when it cannot hold any. */
+    fun pin(profile: Profile): Boolean =
+        shortcuts.isRequestPinShortcutSupported && shortcuts.requestPinShortcut(shortcut(profile), null)
+
+    fun rename(profile: Profile) {
+        if (shortcuts.pinnedShortcuts.any { it.id == id(profile) }) shortcuts.updateShortcuts(listOf(shortcut(profile)))
+    }
+
+    fun disable(profile: Profile) = shortcuts.disableShortcuts(listOf(id(profile)))
+
+    private fun shortcut(profile: Profile): ShortcutInfo {
+        val icon = IconRenderer(context.packageManager).render(profile.packageName, Badge(profile.badgeText, profile.badgeColor))
+        return ShortcutInfo.Builder(context, id(profile))
+            .setShortLabel(profile.name)
+            .setIcon(Icon.createWithAdaptiveBitmap(icon))
+            .setIntent(LaunchCloneActivity.intent(context, profile))
+            .build()
+    }
+
+    private fun id(profile: Profile) = "profile-${profile.id}"
+}

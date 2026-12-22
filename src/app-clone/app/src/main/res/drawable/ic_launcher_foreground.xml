@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Converted from src/assets/icon/app-icon-foreground.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillAlpha="0.45"
+        android:fillColor="#FFFFFF"
+        android:pathData="M41,32h14a9,9 0 0,1 9,9v14a9,9 0 0,1 -9,9h-14a9,9 0 0,1 -9,-9v-14a9,9 0 0,1 9,-9z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52,43h14a9,9 0 0,1 9,9v14a9,9 0 0,1 -9,9h-14a9,9 0 0,1 -9,-9v-14a9,9 0 0,1 9,-9z" />
+    <path
+        android:pathData="M59,52v14M52,59h14"
+        android:strokeWidth="4.5"
+        android:strokeColor="#3D5AFE"
+        android:strokeLineCap="round" />
+</vector>

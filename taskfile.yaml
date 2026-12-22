@@ -1,0 +1,47 @@
+version: '3'
+
+vars:
+  GRADLEW: '{{if eq OS "windows"}}cmd /c .\\gradlew.bat{{else}}./gradlew{{end}}'
+  APK: 'app/build/outputs/apk/debug/app-debug.apk'
+
+env:
+  JAVA_HOME: '{{if .JAVA_HOME}}{{.JAVA_HOME}}{{else if eq OS "windows"}}C:\Program Files\Android\Android Studio\jbr{{end}}'
+
+tasks:
+  default:
+    desc: List available tasks
+    silent: true
+    cmds:
+      - '"{{.TASK_EXE}}" --list'
+
+  build:
+    desc: Build the debug APK
+    dir: src/app-clone
+    cmds:
+      - '{{.GRADLEW}} :app:assembleDebug {{.CLI_ARGS}}'
+
+  check:
+    desc: Run the unit tests and lint
+    dir: src/app-clone
+    cmds:
+      - '{{.GRADLEW}} :apk:test :engine:testDebugUnitTest :engine:lintDebug :app:lintDebug {{.CLI_ARGS}}'
+
+  install:
+    desc: Build and install the debug APK on the connected device (pass -s <serial> after -- to choose one)
+    dir: src/app-clone
+    cmds:
+      - task: build
+      - 'adb {{.CLI_ARGS}} install -r {{.APK}}'
+
+  test:device:
+    desc: Run the instrumented tests on all connected devices; Play Protect may ask about the clones they install
+    dir: src/app-clone
+    cmds:
+      - '{{.GRADLEW}} :probe:installDebug'
+      - '{{.GRADLEW}} :app:connectedDebugAndroidTest {{.CLI_ARGS}}'
+
+  gradle:
+    desc: Run an arbitrary Gradle command in src/app-clone (pass args after --)
+    dir: src/app-clone
+    cmds:
+      - '{{.GRADLEW}} {{.CLI_ARGS}}'

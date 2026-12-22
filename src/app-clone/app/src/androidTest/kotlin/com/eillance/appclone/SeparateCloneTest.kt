@@ -1,0 +1,143 @@
+package com.eillance.appclone
+
+import android.Manifest
+import android.content.Context
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.eillance.appclone.apk.Badge
+import com.eillance.appclone.clone.Clone
+import com.eillance.appclone.clone.CloneRepository
+import com.eillance.appclone.clone.SeparateCloneStore
+import com.eillance.appclone.engine.Profile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeNotNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Installs clones for real, with the shell's permission to install in place of the user's confirmation. */
+@RunWith(AndroidJUnit4::class)
+class SeparateCloneTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context: Context = instrumentation.targetContext
+    private val repository = CloneRepository(context)
+
+    @Before
+    fun adoptShellPermissions() = instrumentation.uiAutomation
+        .adoptShellPermissionIdentity(Manifest.permission.INSTALL_PACKAGES, Manifest.permission.DELETE_PACKAGES)
+
+    @After
+    fun dropShellPermissions() = instrumentation.uiAutomation.dropShellPermissionIdentity()
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.reader().readText() }
+
+    private fun create(source: String, number: Int, name: String = "Clone $number"): Pair<Clone.Separate, Set<String>> = runBlocking {
+        val started = System.currentTimeMillis()
+        val (clone, unpatched) = repository.createSeparate(source, name, Badge("$number", 0xFF43A047.toInt())) { _, _ -> }
+        Log.i(TAG, "$source: ${System.currentTimeMillis() - started} ms, still named after the original: $unpatched")
+        clone as Clone.Separate to unpatched
+    }
+
+    /** Reads through the shell, because apps cannot see each other's files. */
+    private fun run(clone: Clone.Separate): Map<String, String> {
+        val file = "/sdcard/Android/data/${clone.clone.packageName}/files/results.txt"
+        shell("rm -f $file")
+        runBlocking { repository.open(clone) }
+        val results = generateSequence { Thread.sleep(300).let { shell("cat $file") } }.take(130).firstOrNull(String::isNotBlank)
+        return checkNotNull(results) { "The probe did not finish in ${clone.name}" }.lines()
+            .filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+    }
+
+    @Test
+    fun everyCheckPassesInASeparateClone() {
+        val (clone, unpatched) = create(PROBE, 7)
+        val name = clone.clone.packageName
+        try {
+            assertEquals(emptySet<String>(), unpatched)
+            val first = run(clone)
+            assertEquals(emptyMap<String, String>(), first.filterValues { !it.startsWith("OK") })
+            assertTrue(first.getValue("launches").startsWith("OK 1 "))
+
+            runBlocking { repository.update(clone.clone) { _, _ -> } }
+            assertTrue("The update lost the data", run(clone).getValue("launches").startsWith("OK 2 "))
+        } finally {
+            runBlocking { repository.delete(clone) }
+        }
+        assertTrue(runBlocking { repository.all() }.none { it.key == clone.key })
+    }
+
+    /** The list refreshes whenever the app comes back to the front, for example from the installer's dialog. */
+    @Test
+    fun theListKeepsACloneThatIsStillBeingInstalled() = runBlocking {
+        val refreshing = launch(Dispatchers.IO) { while (isActive) repository.all() }
+        val clone = create(PROBE, 12).first
+        refreshing.cancelAndJoin()
+        try {
+            assertTrue(repository.all().any { it.key == clone.key })
+        } finally {
+            repository.delete(clone)
+        }
+    }
+
+    @Test
+    fun aCloneWithoutARecordReturnsToTheList() = runBlocking {
+        val clone = create(PROBE, 13).first
+        try {
+            SeparateCloneStore(context).remove(clone.clone.packageName)
+            val found = repository.all().single { it.key == clone.key } as Clone.Separate
+            assertEquals(clone.clone.copy(createdAt = 0), found.clone.copy(createdAt = 0))
+        } finally {
+            repository.delete(clone)
+        }
+    }
+
+    @Test
+    fun aProfileGetsAnEntryInTheDrawer() {
+        val clone = runBlocking {
+            repository.createProfile(PROBE, "Drawer probe", Badge("8", 0xFF43A047.toInt()), hideGoogleServices = true)
+        } as Clone.InProfile
+        val name = "com.eillance.appclone.launcher.p${clone.profile.id}"
+        try {
+            runBlocking {
+                repository.addToDrawer(clone.profile)
+                repository.rename(clone.profile, "Renamed probe")
+            }
+            val info = context.packageManager.getApplicationInfo(name, 0)
+            assertEquals("Renamed probe", info.loadLabel(context.packageManager).toString())
+            context.startActivity(checkNotNull(context.packageManager.getLaunchIntentForPackage(name)))
+            assertTrue("The profile did not start", generateSequence { Thread.sleep(200) }.take(75).any { isRunning(clone.profile) })
+        } finally {
+            runBlocking { repository.delete(clone) }
+        }
+        assertTrue(context.packageManager.getInstalledPackages(0).none { it.packageName == name })
+    }
+
+    /** Clones the app named by the argument `source` and leaves the clone installed, to try it by hand. */
+    @Test
+    fun cloneTheAppFromTheArguments() {
+        val source = InstrumentationRegistry.getArguments().getString("source")
+        assumeNotNull(source)
+        val number = runBlocking { repository.nextNumber(source!!) }
+        val label = context.packageManager.run { getApplicationInfo(source!!, 0).loadLabel(this) }
+        runBlocking { repository.open(create(source!!, number, "$label $number").first) }
+        Thread.sleep(5_000)
+    }
+
+    private fun isRunning(profile: Profile) =
+        runBlocking { repository.all() }.any { it is Clone.InProfile && it.profile.id == profile.id && it.isRunning }
+
+    private companion object {
+        const val TAG = "SeparateCloneTest"
+        const val PROBE = "com.eillance.appclone.probe"
+    }
+}

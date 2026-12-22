@@ -1,0 +1,31 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+gradle-daemon-jvm.properties
+captures/
+*.apk
+*.aab
+*.dex
+output-metadata.json
+
+# Kotlin
+.kotlin/
+*.hprof
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.fleet/
+
+# Secrets
+*.jks
+*.keystore
+*.p12
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db

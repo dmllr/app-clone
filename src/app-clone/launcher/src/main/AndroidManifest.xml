@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A template: App Clone fills in the label, the image and the values below, then signs and installs a copy. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/launcher"
+        android:label="App Clone launcher">
+
+        <meta-data
+            android:name="appclone.profile"
+            android:value="profile" />
+        <meta-data
+            android:name="appclone.token"
+            android:value="token" />
+        <meta-data
+            android:name="appclone.host"
+            android:value="host" />
+        <meta-data
+            android:name="appclone.image"
+            android:resource="@drawable/launcher_image" />
+
+        <activity
+            android:name=".LauncherActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Invisible">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

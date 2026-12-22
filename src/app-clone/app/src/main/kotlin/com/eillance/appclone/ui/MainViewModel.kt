@@ -1,0 +1,161 @@
+package com.eillance.appclone.ui
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.util.Log
+import android.util.LruCache
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.eillance.appclone.R
+import com.eillance.appclone.apk.Badge
+import com.eillance.appclone.clone.BadgeColors
+import com.eillance.appclone.clone.Clone
+import com.eillance.appclone.clone.CloneException
+import com.eillance.appclone.clone.CloneRepository
+import com.eillance.appclone.icon.IconRenderer
+import com.eillance.appclone.launch.HomeShortcuts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Work that blocks the screen it belongs to. */
+data class Work(val stage: CloneRepository.Stage, val progress: Float)
+
+data class UiState(
+    val screen: Screen = Screen.Home,
+    /** Null until they are loaded. */
+    val clones: List<Clone>? = null,
+    val apps: List<InstalledApp>? = null,
+    val work: Work? = null,
+    /** The clone that was just made. */
+    val ready: Clone? = null,
+    val message: String? = null,
+)
+
+class MainViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = CloneRepository(application)
+    private val shortcuts = HomeShortcuts(application)
+    private val icons = IconRenderer(application.packageManager)
+    private val iconCache = LruCache<Pair<String, Badge?>, Bitmap>(ICON_CACHE_SIZE)
+    private val installed = InstalledApps(application.packageManager, application.packageName)
+
+    private val mutableState = MutableStateFlow(UiState())
+    val state: StateFlow<UiState> = mutableState.asStateFlow()
+
+    fun refresh() {
+        viewModelScope.launch { mutableState.update { it.copy(clones = repository.all()) } }
+    }
+
+    suspend fun icon(packageName: String, badge: Badge?): Bitmap {
+        val key = packageName to badge
+        return iconCache[key] ?: withContext(Dispatchers.IO) { icons.render(packageName, badge) }.also { iconCache.put(key, it) }
+    }
+
+    fun back() = mutableState.update {
+        when (it.screen) {
+            is Screen.Create -> it.copy(screen = Screen.Picker)
+            else -> it.copy(screen = Screen.Home)
+        }
+    }
+
+    fun pick() {
+        mutableState.update { it.copy(screen = Screen.Picker) }
+        viewModelScope.launch {
+            val apps = withContext(Dispatchers.IO) {
+                val clones = repository.all().filterIsInstance<Clone.Separate>().mapTo(HashSet()) { it.clone.packageName }
+                installed.all(excluded = clones)
+            }
+            mutableState.update { it.copy(apps = apps) }
+        }
+    }
+
+    fun choose(app: InstalledApp) {
+        viewModelScope.launch {
+            val number = repository.nextNumber(app.packageName)
+            val obstacle = withContext(Dispatchers.IO) { repository.obstacle(app.packageName) }
+            val mode = if (obstacle == null) Mode.PROFILE else Mode.SEPARATE
+            val draft = Draft("${app.label} $number", number, BadgeColors.forNumber(number), mode)
+            mutableState.update { it.copy(screen = Screen.Create(app, draft)) }
+        }
+    }
+
+    fun edit(draft: Draft) = mutableState.update { state ->
+        val screen = state.screen
+        if (screen is Screen.Create) state.copy(screen = screen.copy(draft = draft)) else state
+    }
+
+    fun create() {
+        val screen = state.value.screen as? Screen.Create ?: return
+        val draft = screen.draft
+        val name = draft.name.trim()
+        val badge = Badge(draft.number.toString(), draft.color)
+        work(name) {
+            val clone = when (draft.mode) {
+                Mode.PROFILE -> repository.createProfile(screen.app.packageName, name, badge, draft.hideGoogleServices)
+                Mode.SEPARATE -> {
+                    val (clone, unpatched) = repository.createSeparate(screen.app.packageName, name, badge, ::report)
+                    if (unpatched.isNotEmpty()) show(text(R.string.unpatched, unpatched.joinToString()))
+                    clone
+                }
+            }
+            mutableState.update { it.copy(screen = Screen.Home, ready = clone) }
+        }
+    }
+
+    fun update(clone: Clone.Separate) = work(clone.name) { repository.update(clone.clone, ::report) }
+
+    fun open(clone: Clone) = work(clone.name) { repository.open(clone) }
+
+    fun stop(clone: Clone.InProfile) = work(clone.name) { repository.stop(clone.profile) }
+
+    fun clearData(clone: Clone.InProfile) = work(clone.name) { repository.clearData(clone.profile) }
+
+    fun rename(clone: Clone.InProfile, name: String) = work(clone.name) {
+        repository.rename(clone.profile, name)
+        withContext(Dispatchers.IO) { shortcuts.rename(clone.profile.copy(name = name)) }
+    }
+
+    fun addToHome(clone: Clone.InProfile) = work(clone.name) {
+        if (!withContext(Dispatchers.IO) { shortcuts.pin(clone.profile) }) show(text(R.string.error_shortcut))
+    }
+
+    fun addToDrawer(clone: Clone.InProfile) = work(clone.name) { repository.addToDrawer(clone.profile) }
+
+    fun delete(clone: Clone) = work(clone.name) {
+        repository.delete(clone)
+        if (clone is Clone.InProfile) shortcuts.disable(clone.profile)
+    }
+
+    fun dismissReady() = mutableState.update { it.copy(ready = null) }
+
+    fun messageShown() = mutableState.update { it.copy(message = null) }
+
+    private fun report(stage: CloneRepository.Stage, progress: Float) = mutableState.update { it.copy(work = Work(stage, progress)) }
+
+    private fun show(message: String) = mutableState.update { it.copy(message = message) }
+
+    private fun text(id: Int, vararg arguments: Any) = getApplication<Application>().getString(id, *arguments)
+
+    private fun work(name: String, block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CloneException) {
+                Log.w(TAG, name, e)
+                show(e.message(getApplication(), name))
+            } finally {
+                mutableState.update { it.copy(work = null) }
+                refresh()
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "MainViewModel"
+        const val ICON_CACHE_SIZE = 60
+    }
+}

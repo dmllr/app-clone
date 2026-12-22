@@ -1,0 +1,77 @@
+# Profile engine
+
+`:engine` runs an installed app, the *guest*, inside a process of App Clone, the *host*. The guest's code and resources
+are loaded from its installed APK; only its data directory is another one.
+
+## Slots
+
+A process must be declared in the manifest. The build generates 10 *slots*: a process (`:p0` to `:p9`) with stub
+activities, a stub service, a stub job service and a stub provider each. The stubs have no classes;
+`StubComponentFactory` supplies them. `SlotAllocator`, in the main process, assigns slots to profiles. A profile that
+is deleted loses its slot, and a background delivery never stops a running profile.
+
+## Starting a guest
+
+1. The host resolves the guest's activity, picks a stub with the same launch mode and translucency (`StubPlan`), and
+   starts it. The original intent travels inside (`Envelope`).
+2. In the slot's process, `LaunchInterceptor` sees the launch before the framework does and puts the guest's intent and
+   `ActivityInfo` in place of the stub's.
+3. The first time, `GuestRuntime` boots the guest: a `LoadedApk` from its `ApplicationInfo` with `dataDir` and `uid`
+   changed, then its application, its content providers and its manifest receivers, in the framework's own order.
+
+The framework creates the activity as usual from there. Nothing of the stub remains but its token.
+
+## System calls
+
+The system checks that a caller's package belongs to its uid, and does not know the guest's components as the host's.
+`ServiceHooks` puts a proxy in front of every system service that has an AIDL interface:
+
+| Service | Translation |
+|---|---|
+| All | The guest's package name in arguments becomes the host's, and the names of its activities those of their stubs |
+| Activity task manager | Starts inside the guest go to stubs |
+| Activity manager | Services, broadcasts, pending intents, foreground notifications, process list |
+| Package manager | The guest sees itself installed with the profile's data directory and uid; Google services are hidden |
+| Notifications | Tags and channels carry the profile's id; the clone's name shows in the header |
+| Job scheduler | Jobs run in the stub job service, with ids that differ between profiles |
+| Storage | Shared storage is a directory of the profile |
+
+- **Services** run inside the slot's one stub service (`GuestServices`).
+- **Broadcasts to the guest itself** are delivered in the process (`GuestReceivers`). The system could only hand them to
+  the original app or to other profiles.
+- **Pending intents** outlive the process, so they name a host component (`TrampolineActivity`, `TrampolineReceiver`)
+  that starts the profile in whichever slot it gets.
+- **Content URIs** that leave the guest lead to the slot's stub provider (`UriBridge`).
+
+### Refused calls
+
+A wrong name is not always answered with an exception. The autofill service refuses a component of another uid without
+answering, and the guest's main thread waits five seconds for the answer: exactly the time after which Android reports
+an app that does not respond. So a stall of five seconds in a guest points to a name that was not translated; the system
+log then has a line like `passed component (...) owned by UID`.
+
+## Target SDK
+
+Android applies its rules by the host's target SDK to all guests. 34 is a compromise:
+
+- Play Protect blocks apps with an old target; 30 was refused.
+- From 35 on, windows are drawn edge to edge, which breaks guests that are not made for it.
+
+Where 34 is stricter than what an older guest expects, the engine adapts: receivers without an export flag, pending
+intents without a mutability flag (`CompatChanges`), foreground services without a type, and the notification permission.
+
+## Limits
+
+- Autofill services see App Clone in place of the guest, so they suggest what is saved for App Clone.
+- Every guest runs in one process, whatever its manifest says.
+- Manifest receivers listen only while the guest runs. Alarms and jobs start it, but not after a reboot.
+- `singleInstance` and task affinities apply within a slot's task.
+- Native code that opens `/data/data/<package>` directly finds the original's directory, and no access. There are no
+  native hooks.
+- A new Android release can move an internal. `Reflection` then fails with the name of the missing member;
+  `ProfileProbeTest` finds most of these cases.
+
+## Isolation
+
+Profiles protect against mix-ups, not against malice: all guests share the host's uid, so a hostile app in one profile
+could read the files of the others. Untrusted apps belong in a separate clone.
