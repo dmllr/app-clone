@@ -35,8 +35,9 @@ fun AppCloneUi(model: MainViewModel) {
             Screen.Home -> HomeScreen(state, model, snackbar)
             Screen.Picker -> PickerScreen(state.apps, model::icon, onChoose = model::choose, onBack = model::back)
             is Screen.Create -> CreateScreen(
-                screen, state.work, model::icon, snackbar, onEdit = model::edit, onCreate = model::create, onBack = model::back,
+                screen, state.work, model::icon, snackbar, onEdit = model::edit, onCreate = model::create, onHelp = model::openGuide, onBack = model::back,
             )
         }
     }
+    state.guide?.let { InstallGuideSheet(it, onContinue = model::continueFromGuide, onDismiss = model::dismissGuide) }
 }

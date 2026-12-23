@@ -42,8 +42,13 @@ Details and reasons: [profile engine](docs/profile-engine.md), [separate clones]
 device.
 
 - For the first separate clone, or the first app drawer entry, Android asks to allow App Clone to install apps.
-- Play Protect has never seen a freshly made clone and offers to scan it. *Scan app* sends the clone to Google;
-  *More details → Install without scanning* does not.
+- **App scan recommended.** Play Protect has never seen a freshly made clone and offers to scan it. It has not found
+  anything wrong. *Scan app* sends the clone to Google; *More details → Install without scanning* does not. App Clone's
+  own APK can bring up the same question.
+- **Unsafe app blocked.** The original was made for an older Android and lacks newer privacy protections, and so does its
+  clone. If you trust the original: *More details → Install anyway*.
+- If Play Protect calls an app harmful, do not install it. Leave Play Protect turned on.
+- App Clone explains all this before the first installation, and again when one was stopped.
 - The key that signs the clones lives in the Android Keystore and disappears with App Clone. After reinstalling App
   Clone, existing clones keep working but cannot be updated.
 

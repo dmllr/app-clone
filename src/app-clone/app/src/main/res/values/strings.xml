@@ -46,8 +46,26 @@
     <string name="error_format">This app cannot be cloned: %1$s</string>
     <string name="error_storage">Not enough storage, or the app could not be read: %1$s</string>
     <string name="error_install">Android refused the installation: %1$s</string>
-    <string name="error_cancelled">Installation cancelled.</string>
+    <string name="error_cancelled">Cancelled.</string>
     <string name="error_shortcut">This launcher does not support shortcuts.</string>
     <string name="error_profile_gone">This clone was deleted.</string>
     <string name="unpatched">Created, but its code still uses names of the original: %1$s. Some features may not work.</string>
+    <string name="guide_open">What Android will ask</string>
+    <string name="guide_title">What Android will ask</string>
+    <string name="guide_text">Every clone is a new app that Google has never seen, so Play Protect may stop and ask you first. This is expected.</string>
+    <string name="guide_stopped_title">The clone was not installed</string>
+    <string name="guide_stopped_text">If you stopped it yourself, there is nothing to do. If a warning got in the way, find it below.</string>
+    <string name="guide_source_title">Permission to install apps</string>
+    <string name="guide_source_text">Android asks for it once and opens its settings.</string>
+    <string name="guide_source_action">Turn on “Allow from this source”, then go back.</string>
+    <string name="guide_scan_title">“App scan recommended”</string>
+    <string name="guide_scan_text">Play Protect does not know this app yet. It has not found anything wrong. “Scan app” sends the clone to Google.</string>
+    <string name="guide_scan_action">To install without sending it, tap “More details”, then “Install without scanning”.</string>
+    <string name="guide_unsafe_title">“Unsafe app blocked”</string>
+    <string name="guide_unsafe_text">The original was made for an older Android and lacks newer privacy protections. So does its clone.</string>
+    <string name="guide_unsafe_action">If you trust the original, tap “More details”, then “Install anyway”.</string>
+    <string name="guide_harmful">If Play Protect calls the app harmful, do not install it: the original may be harmful too. Leave Play Protect turned on.</string>
+    <string name="guide_continue">Continue</string>
+    <string name="guide_retry">Try again</string>
+    <string name="guide_close">Got it</string>
 </resources>

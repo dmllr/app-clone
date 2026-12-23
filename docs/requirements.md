@@ -23,4 +23,7 @@ App Clone makes additional copies of installed Android apps.
 - **Google Play services are hidden from profiles by default**, because the alternative is a crash in many apps.
 - **A badge holds up to two characters**, and an emoji counts as one. Three are not legible at the size of a launcher icon.
 - **Clones may share a badge.** Package names count on their own, so the badge is free to mean what the user wants.
+- **Android's warnings are explained, not avoided.** The guide comes before the first installation and after a stopped one.
+  It covers every warning instead of predicting one, because Play Protect does not follow its documented rules exactly. It
+  says what *Scan app* sends to Google, and never advises to turn Play Protect off.
 - **Not for Google Play.** Mode A uses non-SDK interfaces, and the app needs `QUERY_ALL_PACKAGES`.

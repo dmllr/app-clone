@@ -32,6 +32,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,7 +53,7 @@ import com.eillance.appclone.clone.BadgeColors
 @Composable
 fun CreateScreen(
     screen: Screen.Create, work: Work?, icons: IconSource, snackbar: SnackbarHostState,
-    onEdit: (Draft) -> Unit, onCreate: () -> Unit, onBack: () -> Unit,
+    onEdit: (Draft) -> Unit, onCreate: () -> Unit, onHelp: () -> Unit, onBack: () -> Unit,
 ) {
     val draft = screen.draft
     Scaffold(
@@ -81,7 +82,11 @@ fun CreateScreen(
             ModeCard(R.string.kind_profile, R.string.mode_profile_text, draft.mode == Mode.PROFILE, { onEdit(draft.copy(mode = Mode.PROFILE)) }) {
                 if (draft.mode == Mode.PROFILE) GoogleSwitch(draft.hideGoogleServices) { onEdit(draft.copy(hideGoogleServices = it)) }
             }
-            ModeCard(R.string.kind_separate, R.string.mode_separate_text, draft.mode == Mode.SEPARATE, { onEdit(draft.copy(mode = Mode.SEPARATE)) })
+            ModeCard(R.string.kind_separate, R.string.mode_separate_text, draft.mode == Mode.SEPARATE, { onEdit(draft.copy(mode = Mode.SEPARATE)) }) {
+                if (draft.mode == Mode.SEPARATE) {
+                    TextButton(onHelp, Modifier.padding(start = 42.dp, bottom = 8.dp)) { Text(stringResource(R.string.guide_open)) }
+                }
+            }
         }
         work?.let { WorkDialog(it) }
     }

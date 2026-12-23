@@ -13,6 +13,7 @@ import com.eillance.appclone.clone.Clone
 import com.eillance.appclone.clone.CloneException
 import com.eillance.appclone.clone.CloneRepository
 import com.eillance.appclone.icon.IconRenderer
+import com.eillance.appclone.install.InstallHints
 import com.eillance.appclone.launch.HomeShortcuts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,9 +35,13 @@ data class UiState(
     /** The clone that was just made. */
     val ready: Clone? = null,
     val message: String? = null,
+    /** What Android will ask, or has asked, before it installs a clone. */
+    val guide: InstallGuide? = null,
 )
 
-class MainViewModel(application: Application) : AndroidViewModel(application) {
+class MainViewModel @JvmOverloads constructor(
+    application: Application, private val hints: InstallHints = InstallHints(application),
+) : AndroidViewModel(application) {
     private val repository = CloneRepository(application)
     private val shortcuts = HomeShortcuts(application)
     private val icons = IconRenderer(application.packageManager)
@@ -92,20 +97,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val screen = state.value.screen as? Screen.Create ?: return
         val draft = screen.draft
         val name = draft.name
-        work(name) {
-            val clone = when (draft.mode) {
-                Mode.PROFILE -> repository.createProfile(screen.app.packageName, name, draft.badge, draft.hideGoogleServices)
-                Mode.SEPARATE -> {
-                    val (clone, unpatched) = repository.createSeparate(screen.app.packageName, name, draft.badge, ::report)
-                    if (unpatched.isNotEmpty()) show(text(R.string.unpatched, unpatched.joinToString()))
-                    clone
-                }
+        when (draft.mode) {
+            Mode.PROFILE -> work(name) {
+                created(repository.createProfile(screen.app.packageName, name, draft.badge, draft.hideGoogleServices))
             }
-            mutableState.update { it.copy(screen = Screen.Home, ready = clone) }
+            Mode.SEPARATE -> install(name) {
+                val (clone, unpatched) = repository.createSeparate(screen.app.packageName, name, draft.badge, ::report)
+                if (unpatched.isNotEmpty()) show(text(R.string.unpatched, unpatched.joinToString()))
+                created(clone)
+            }
         }
     }
 
-    fun update(clone: Clone.Separate) = work(clone.name) { repository.update(clone.clone, ::report) }
+    private fun created(clone: Clone) = mutableState.update { it.copy(screen = Screen.Home, ready = clone) }
+
+    fun update(clone: Clone.Separate) = install(clone.name) { repository.update(clone.clone, ::report) }
 
     fun open(clone: Clone) = work(clone.name) { repository.open(clone) }
 
@@ -113,7 +119,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearData(clone: Clone.InProfile) = work(clone.name) { repository.clearData(clone.profile) }
 
-    fun rename(clone: Clone.InProfile, name: String) = work(clone.name) {
+    /** Installs only if the profile has an app drawer entry, so there is nothing to explain in advance. */
+    fun rename(clone: Clone.InProfile, name: String): Unit = work(clone.name, onCancelled = { guide(wasStopped = true) { rename(clone, name) } }) {
         repository.rename(clone.profile, name)
         withContext(Dispatchers.IO) { shortcuts.rename(clone.profile.copy(name = name)) }
     }
@@ -122,7 +129,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!withContext(Dispatchers.IO) { shortcuts.pin(clone.profile) }) show(text(R.string.error_shortcut))
     }
 
-    fun addToDrawer(clone: Clone.InProfile) = work(clone.name) { repository.addToDrawer(clone.profile) }
+    fun addToDrawer(clone: Clone.InProfile) = install(clone.name) { repository.addToDrawer(clone.profile) }
 
     fun delete(clone: Clone) = work(clone.name) {
         repository.delete(clone)
@@ -130,6 +137,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dismissReady() = mutableState.update { it.copy(ready = null) }
+
+    /** Shows the guide without installing anything. */
+    fun openGuide() = guide(wasStopped = false, onContinue = null)
+
+    fun dismissGuide() = mutableState.update { it.copy(guide = null) }
+
+    fun continueFromGuide() {
+        val guide = state.value.guide ?: return
+        hints.wereRead = true
+        dismissGuide()
+        guide.onContinue?.invoke()
+    }
+
+    private fun guide(wasStopped: Boolean, onContinue: (() -> Unit)?) =
+        mutableState.update { it.copy(guide = InstallGuide(hints.needPermission(), wasStopped, onContinue)) }
 
     fun messageShown() = mutableState.update { it.copy(message = null) }
 
@@ -139,13 +161,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun text(id: Int, vararg arguments: Any) = getApplication<Application>().getString(id, *arguments)
 
-    private fun work(name: String, block: suspend () -> Unit) {
+    /** Work that brings up Android's installer: explained before the first time, and again whenever it was stopped. */
+    private fun install(name: String, block: suspend () -> Unit) {
+        val start = { work(name, onCancelled = { guide(wasStopped = true) { install(name, block) } }, block) }
+        if (hints.wereRead) start() else guide(wasStopped = false, start)
+    }
+
+    private fun work(name: String, onCancelled: (() -> Unit)? = null, block: suspend () -> Unit) {
         viewModelScope.launch {
             try {
                 block()
             } catch (e: CloneException) {
                 Log.w(TAG, name, e)
-                show(e.message(getApplication(), name))
+                if (e is CloneException.Cancelled && onCancelled != null) onCancelled() else show(e.message(getApplication(), name))
             } finally {
                 mutableState.update { it.copy(work = null) }
                 refresh()
