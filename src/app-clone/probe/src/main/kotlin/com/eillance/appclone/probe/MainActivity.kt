@@ -45,12 +45,27 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     private lateinit var output: TextView
     private val lines = ArrayList<String>()
+    private var isWaiting = false
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         output = TextView(this).apply { textSize = 12f; setPadding(24, 120, 24, 24) }
         setContentView(ScrollView(this).apply { addView(output) })
-        if (state == null) thread(name = "checks") { runChecks() } else Signals.send("recreated", resources.configuration.orientation.toString())
+        isWaiting = state?.getBoolean(WAITING) ?: true
+        if (!isWaiting) Signals.send("recreated", resources.configuration.orientation.toString())
+    }
+
+    override fun onSaveInstanceState(state: Bundle) {
+        super.onSaveInstanceState(state)
+        state.putBoolean(WAITING, isWaiting)
+    }
+
+    /** The system may recreate the activity right after its app was installed; only the one that stays gets the focus. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || !isWaiting) return
+        isWaiting = false
+        thread(name = "checks") { runChecks() }
     }
 
     private fun check(name: String, block: () -> String) {
@@ -244,5 +259,6 @@ class MainActivity : Activity() {
     companion object {
         const val TAG = "Probe"
         const val CHANNEL = "probe"
+        const val WAITING = "waiting"
     }
 }
