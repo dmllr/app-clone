@@ -35,6 +35,7 @@ The system checks that a caller's package belongs to its uid, and does not know 
 | Notifications | Tags and channels carry the profile's id; the clone's name shows in the header |
 | Job scheduler | Jobs run in the stub job service, with ids that differ between profiles |
 | Storage | Shared storage is a directory of the profile |
+| Languages | A language the guest sets for itself stays in the profile |
 
 - **Services** run inside the slot's one stub service (`GuestServices`).
 - **Broadcasts to the guest itself** are delivered in the process (`GuestReceivers`). The system could only hand them to
@@ -42,6 +43,14 @@ The system checks that a caller's package belongs to its uid, and does not know 
 - **Pending intents** outlive the process, so they name a host component (`TrampolineActivity`, `TrampolineReceiver`)
   that starts the profile in whichever slot it gets.
 - **Content URIs** that leave the guest lead to the slot's stub provider (`UriBridge`).
+
+### Languages
+
+Since Android 13 an app can set its own language. The system would file a guest's choice under the host and change App
+Clone and all other profiles with it. `GuestLanguages` keeps the choice in the profile and puts it at the head of the
+languages in every configuration that reaches the process. Those arrive in three ways: in the activity manager's
+transactions (`LaunchInterceptor`), and through two callbacks by which a window updates the process and its activity. Which
+one comes first changes from start to start, so all three are translated.
 
 ### Refused calls
 
@@ -64,7 +73,7 @@ intents without a mutability flag (`CompatChanges`), foreground services without
 
 - Autofill services see App Clone in place of the guest, so they suggest what is saved for App Clone.
 - Every guest runs in one process, whatever its manifest says.
-- A language that is set for App Clone alone (Android 13 and later) applies to its guests as well.
+- A language that is set for App Clone alone (Android 13 and later) applies to the guests that did not choose their own.
 - Manifest receivers listen only while the guest runs. Alarms and jobs start it, but not after a reboot.
 - `singleInstance` and task affinities apply within a slot's task.
 - Native code that opens `/data/data/<package>` directly finds the original's directory, and no access. There are no

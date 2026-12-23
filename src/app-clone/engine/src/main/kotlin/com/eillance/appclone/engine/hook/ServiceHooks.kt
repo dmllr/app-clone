@@ -32,6 +32,7 @@ internal object ServiceHooks {
         "notification" to NotificationTranslator,
         "jobscheduler" to JobTranslator,
         "mount" to StorageTranslator,
+        "locale" to LocaleTranslator,
     )
 
     fun install(context: Context) {

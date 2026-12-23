@@ -24,6 +24,7 @@ App Clone makes additional copies of installed Android apps.
 - **Target SDK 34.** See [profile engine](profile-engine.md#target-sdk).
 - **An app drawer entry is a generated app.** Android has no other way into the drawer.
 - **Google Play services are hidden from profiles by default**, because the alternative is a crash in many apps.
+- **A language that an app sets for itself belongs to its profile.** App Clone and the other profiles keep theirs.
 - **A badge holds up to two characters**, and an emoji counts as one. Three are not legible at the size of a launcher icon.
 - **Clones may share a badge.** Package names count on their own, so the badge is free to mean what the user wants.
 - **A name that ends with the badge follows it** while the user edits the badge. Any other name stays.

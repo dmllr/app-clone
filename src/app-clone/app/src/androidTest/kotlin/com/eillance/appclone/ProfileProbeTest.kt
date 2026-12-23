@@ -1,8 +1,13 @@
 package com.eillance.appclone
 
+import android.app.LocaleManager
 import android.content.Context
+import android.os.Build
+import android.os.LocaleList
+import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eillance.appclone.apk.Badge
 import com.eillance.appclone.clone.Clone
@@ -31,17 +36,24 @@ class ProfileProbeTest {
     }.also(created::add)
 
     private fun run(clone: Clone.InProfile): Map<String, String> {
-        val results = File(ProfileStore(context).externalDir(clone.profile.id), "Android/data/$PROBE/files/results.txt")
+        val results = probeFile(clone, "results.txt")
         results.delete()
         runBlocking { repository.open(clone) }
+        await(results, clone)
+        return results.readLines().associate { it.substringBefore('=') to it.substringAfter('=') }.onEach { Log.i("ProfileProbeTest", it.toString()) }
+    }
+
+    private fun probeFile(clone: Clone.InProfile, name: String) =
+        File(ProfileStore(context).externalDir(clone.profile.id), "Android/data/$PROBE/files/$name")
+
+    private fun await(file: File, clone: Clone.InProfile) {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         var started = false
-        while (!results.exists()) {
+        while (!file.exists()) {
             check(System.currentTimeMillis() < deadline) { "The probe did not finish in ${clone.name}" }
             check(isRunning(clone).also { started = started || it } || !started) { "The probe died in ${clone.name}" }
             Thread.sleep(200)
         }
-        return results.readLines().associate { it.substringBefore('=') to it.substringAfter('=') }.onEach { Log.i("ProfileProbeTest", it.toString()) }
     }
 
     private fun isRunning(clone: Clone.InProfile): Boolean =
@@ -72,6 +84,79 @@ class ProfileProbeTest {
     }
 
     @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    fun profilesKeepTheirLanguagesApart() = withHostLanguage(LocaleList.getEmptyLocaleList()) { manager ->
+        val (first, second) = create(904) to create(905)
+        val firstRun = languages(run(first))
+        val (systemLanguage, chosen) = firstRun
+        assertEquals("App Clone must not follow the first profile", "", manager.applicationLocales.toLanguageTags())
+        assertEquals("The second profile must not follow the first", firstRun, languages(run(second)))
+
+        runBlocking { repository.stop(first.profile) }
+        assertEquals("The first profile must start in its language", listOf(chosen, systemLanguage), languages(run(first)).take(2))
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    fun aProfilesLanguageOverridesThatOfAppClone() = withHostLanguage(LocaleList.forLanguageTags("es")) { manager ->
+        val clone = create(906)
+        assertEquals(listOf("es", "ja"), languages(run(clone)))
+        assertEquals("es", manager.applicationLocales.toLanguageTags())
+
+        runBlocking { repository.stop(clone.profile) }
+        assertEquals(listOf("ja", "es", "ko"), languages(run(clone)))
+    }
+
+    /** A turn while the app starts sends its window and its process configurations in changing order. */
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    fun aProfileKeepsItsLanguageWhenTheScreenTurnsDuringTheStart() = withRotation { turn ->
+        val clone = create(907).also(::keepIdle)
+        ProfileStore(context).saveLanguages(clone.profile.id, LocaleList.forLanguageTags("ja"))
+        val report = probeFile(clone, "languages.txt")
+        val reports = (0 until 12).map { round ->
+            report.delete()
+            runBlocking { repository.open(clone) }
+            Thread.sleep(round % 6 * 80L)
+            turn(round % 2)
+            await(report, clone)
+            // The report may come from the activity before the turn; the one after it needs as long again.
+            Thread.sleep(900)
+            runBlocking { repository.stop(clone.profile) }
+            report.readText()
+        }
+        assertEquals(List(reports.size) { "ja ja" }, reports)
+    }
+
+    private fun withRotation(block: (turn: (Int) -> Unit) -> Unit) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.reader().readText().trim() }
+        val before = listOf("user_rotation", "accelerometer_rotation").associateWith { shell("settings get system $it") }
+        try {
+            block { assertTrue(automation.setRotation(it)) }
+        } finally {
+            before.forEach { (name, value) -> shell("settings put system $name $value") }
+        }
+    }
+
+    private fun withHostLanguage(locales: LocaleList, block: (LocaleManager) -> Unit) {
+        val manager = context.getSystemService(LocaleManager::class.java)
+        val before = manager.applicationLocales
+        try {
+            manager.applicationLocales = locales
+            block(manager)
+        } finally {
+            manager.applicationLocales = before
+        }
+    }
+
+    /** The languages a probe went through, once all its checks have passed. */
+    private fun languages(results: Map<String, String>): List<String> {
+        assertEquals(emptyMap<String, String>(), results.filterValues { !it.startsWith("OK") })
+        return results.getValue("language").removePrefix("OK ").split(' ')
+    }
+
+    @Test
     fun moreProfilesThanSlotsTakeTurns() {
         val clones = (1..StubNames.SLOT_COUNT + 1).map { create(910 + it).also(::keepIdle) }
         clones.forEach(::start)
@@ -84,7 +169,7 @@ class ProfileProbeTest {
 
     /** The checks open activities, and with many probes at once one covers the other before it has a process. */
     private fun keepIdle(clone: Clone.InProfile) {
-        val marker = File(ProfileStore(context).externalDir(clone.profile.id), "Android/data/$PROBE/files/idle")
+        val marker = probeFile(clone, "idle")
         assertTrue(marker.parentFile!!.mkdirs() && marker.createNewFile())
     }
 

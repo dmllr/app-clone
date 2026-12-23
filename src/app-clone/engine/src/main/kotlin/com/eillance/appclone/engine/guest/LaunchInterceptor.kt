@@ -1,21 +1,25 @@
 package com.eillance.appclone.engine.guest
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.IBinder
 import android.os.Message
 import com.eillance.appclone.engine.reflect.Reflection
+import com.eillance.appclone.engine.reflect.call
 import com.eillance.appclone.engine.reflect.read
 import com.eillance.appclone.engine.reflect.write
 
 /**
  * Sees the system's activity transactions before the framework does. A launch of a stub becomes a launch of the guest's
  * activity: the framework then creates it from the guest's `LoadedApk` with nothing left of the stub but its token.
+ * Configurations get the guest's own languages.
  */
 internal class LaunchInterceptor private constructor(private val executeTransaction: Int) : Handler.Callback {
 
     override fun handleMessage(message: Message): Boolean {
         if (message.what == executeTransaction) message.obj?.let(::rewrite)
+        GuestRuntime.guest?.languages?.keep()
         return false
     }
 
@@ -25,8 +29,16 @@ internal class LaunchInterceptor private constructor(private val executeTransact
                 "LaunchActivityItem" -> rewriteLaunch(item, transaction)
                 "NewIntentItem" -> rewriteNewIntents(item)
             }
+            GuestRuntime.guest?.languages?.let { configurations(item).forEach(it::translate) }
         }
     }
+
+    private fun configurations(item: Any): List<Configuration> = when (item.javaClass.simpleName) {
+        "LaunchActivityItem" -> listOf(item.read("mCurConfig"), item.read("mOverrideConfig"))
+        "ConfigurationChangeItem", "ActivityConfigurationChangeItem", "MoveToDisplayItem" -> listOf(item.read("mConfiguration"))
+        "ActivityRelaunchItem" -> item.read("mConfig")?.run { listOf(call("getGlobalConfiguration"), call("getOverrideConfiguration")) }.orEmpty()
+        else -> emptyList()
+    }.filterIsInstance<Configuration>()
 
     /** Releases differ in which list of the transaction holds its items. */
     private fun items(transaction: Any): List<Any> = LIST_FIELDS

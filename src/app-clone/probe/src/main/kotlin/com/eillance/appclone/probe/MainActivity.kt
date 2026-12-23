@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.Application
+import android.app.LocaleManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -20,9 +21,11 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.IBinder
+import android.os.LocaleList
 import android.os.PersistableBundle
 import android.os.SystemClock
 import android.security.NetworkSecurityPolicy
@@ -39,24 +42,51 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
 import java.net.InetAddress
+import java.util.Locale
 import kotlin.concurrent.thread
 
 /**
- * Runs every check once per start, and shows and logs one `name=OK|FAIL detail` line for each. Does nothing if a file named
- * `idle` is in its external directory.
+ * Runs every check once per start, and shows and logs one `name=OK|FAIL detail` line for each. If a file named `idle` is in its
+ * external directory, it only reports its languages.
  */
 class MainActivity : Activity() {
     private lateinit var output: TextView
     private val lines = ArrayList<String>()
     private var isWaiting = false
+    private var language = ""
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         output = TextView(this).apply { textSize = 12f; setPadding(24, 120, 24, 24) }
         setContentView(ScrollView(this).apply { addView(output) })
         isWaiting = state?.getBoolean(WAITING) ?: true
-        if (!isWaiting) Signals.send("recreated", resources.configuration.orientation.toString())
+        language = languageOf(resources.configuration)
+        if (!isWaiting) {
+            Signals.send("recreated", resources.configuration.orientation.toString())
+            Signals.send("recreated-language", language)
+        }
+        if (idle.exists()) output.postDelayed(::reportLanguages, 700)
     }
+
+    /** Tells the languages of the activity and of the process, once the activity has settled. */
+    private fun reportLanguages() = report("languages.txt", "${languageOf(resources.configuration)} ${Locale.getDefault().language}")
+
+    private val idle get() = File(getExternalFilesDir(null), "idle")
+
+    /** Gives the file its name only when it is complete, for the instrumented tests that wait for it. */
+    private fun report(name: String, text: String) {
+        val file = File(getExternalFilesDir(null), "$name.tmp").apply { writeText(text) }
+        file.renameTo(File(file.parentFile, name))
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val changed = languageOf(newConfig)
+        if (changed != language) Signals.send("language", changed)
+        language = changed
+    }
+
+    private fun languageOf(configuration: Configuration): String = configuration.locales[0].language
 
     override fun onSaveInstanceState(state: Bundle) {
         super.onSaveInstanceState(state)
@@ -68,7 +98,7 @@ class MainActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus || !isWaiting) return
         isWaiting = false
-        if (File(getExternalFilesDir(null), "idle").exists()) return
+        if (idle.exists()) return
         thread(name = "checks") { runChecks() }
     }
 
@@ -182,6 +212,7 @@ class MainActivity : Activity() {
         }
         check("text-field") { focusTextField() }
         check("webview") { web() }
+        check("language") { chooseLanguage() }
         check("rotation") {
             // The app before may have left the screen in either orientation.
             val isPortrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -190,14 +221,15 @@ class MainActivity : Activity() {
             runOnUiThread { requestedOrientation = request }
             Signals.await("recreated").also { require(it == expected.toString()) { it } }
         }
+        check("language-after-rotation") {
+            Signals.await("recreated-language").also { require(it == language) { "$it instead of $language" } }
+        }
         check("permissions") {
             val state = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
             "notifications=$state"
         }
         Log.i(TAG, "done")
-        // Under its final name only when complete, for the instrumented tests that wait for it.
-        val results = File(getExternalFilesDir(null), "results.tmp").apply { writeText(lines.joinToString("\n")) }
-        results.renameTo(File(results.parentFile, "results.txt"))
+        report("results.txt", lines.joinToString("\n"))
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -247,6 +279,26 @@ class MainActivity : Activity() {
         val duration = SystemClock.uptimeMillis() - started
         require(duration < 3_000) { "the main thread stood still for $duration ms" }
         return "$duration ms, autofill enabled=${getSystemService(AutofillManager::class.java)?.isEnabled}"
+    }
+
+    /** Reports the languages the app went through: a choice from an earlier start is taken back first. */
+    private fun chooseLanguage(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return "not for a single app on this release"
+        val manager = getSystemService(LocaleManager::class.java)
+        val before = language
+        Locale.getDefault().language.also { require(it == before) { "the default is $it instead of $before" } }
+        val languages = arrayListOf(before)
+        if (!manager.applicationLocales.isEmpty) {
+            manager.applicationLocales = LocaleList.getEmptyLocaleList()
+            languages += Signals.await("language")
+        }
+        val chosen = if (before == "ja") "ko" else "ja"
+        manager.applicationLocales = LocaleList.forLanguageTags(chosen)
+        Signals.await("language").also { require(it == chosen) { "the activity got $it" } }
+        manager.applicationLocales.toLanguageTags().also { require(it == chosen) { "the system answers $it" } }
+        languageOf(application.resources.configuration).also { require(it == chosen) { "the application got $it" } }
+        Locale.getDefault().language.also { require(it == chosen) { "the default is $it" } }
+        return (languages + chosen).joinToString(" ")
     }
 
     private fun web(): String {

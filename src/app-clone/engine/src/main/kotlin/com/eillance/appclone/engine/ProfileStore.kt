@@ -1,6 +1,7 @@
 package com.eillance.appclone.engine
 
 import android.content.Context
+import android.os.LocaleList
 import android.util.AtomicFile
 import android.util.Log
 import java.io.File
@@ -8,7 +9,10 @@ import java.io.IOException
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Profiles on disk, one directory each. Only the main process writes; every slot reads. */
+/**
+ * Profiles on disk, one directory each. Only the main process writes, and every slot reads; a profile's languages are
+ * the exception, which only its own slot writes.
+ */
 class ProfileStore(private val context: Context) {
     private val root = File(context.filesDir.parentFile, "profiles")
 
@@ -32,15 +36,29 @@ class ProfileStore(private val context: Context) {
     fun save(profile: Profile) {
         val file = record(profile.id)
         file.baseFile.parentFile?.mkdirs()
+        write(file, encode(profile).toString())
+    }
+
+    private fun write(file: AtomicFile, text: String) {
         val out = file.startWrite()
         try {
-            out.write(encode(profile).toString().toByteArray())
+            out.write(text.toByteArray())
             file.finishWrite(out)
         } catch (e: IOException) {
             file.failWrite(out)
             throw e
         }
     }
+
+    /** The languages the guest chose for itself; empty while it follows the system. */
+    @Throws(IOException::class)
+    fun languages(id: Int): LocaleList {
+        val file = languagesFile(id)
+        return if (file.baseFile.exists()) LocaleList.forLanguageTags(String(file.readFully())) else LocaleList.getEmptyLocaleList()
+    }
+
+    @Throws(IOException::class)
+    fun saveLanguages(id: Int, languages: LocaleList) = write(languagesFile(id), languages.toLanguageTags())
 
     /** Never the id of a deleted profile, whose alarms may still be pending. */
     fun nextId(): Int {
@@ -66,6 +84,8 @@ class ProfileStore(private val context: Context) {
     }
 
     private fun record(id: Int) = AtomicFile(File(root, "$id/profile.json"))
+
+    private fun languagesFile(id: Int) = AtomicFile(File(root, "$id/languages"))
 
     private fun encode(profile: Profile) = JSONObject()
         .put("package", profile.packageName)

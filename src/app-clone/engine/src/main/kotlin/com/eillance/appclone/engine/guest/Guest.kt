@@ -25,6 +25,7 @@ class Guest internal constructor(
     /** `android.app.LoadedApk` of the guest. The framework itself only keeps a weak reference. */
     internal val loadedApk: Any,
     val externalDir: File?,
+    internal val languages: GuestLanguages,
     private val plan: StubPlan,
 ) {
     val packageName: String get() = profile.packageName

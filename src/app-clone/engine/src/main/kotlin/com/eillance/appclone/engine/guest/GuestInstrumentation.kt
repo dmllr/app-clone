@@ -32,6 +32,7 @@ internal class GuestInstrumentation(private val guest: Guest) : Instrumentation(
 
     private fun prepare(activity: Activity) {
         HostIdentity.apply(activity, guest.hostPackage)
+        guest.languages.follow(activity)
         if (activity.isTaskRoot) {
             activity.setTaskDescription(taskDescription())
             requestNotifications(activity)
