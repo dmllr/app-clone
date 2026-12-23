@@ -27,6 +27,8 @@ App Clone makes additional copies of installed Android apps.
 - **A badge holds up to two characters**, and an emoji counts as one. Three are not legible at the size of a launcher icon.
 - **Clones may share a badge.** Package names count on their own, so the badge is free to mean what the user wants.
 - **A name that ends with the badge follows it** while the user edits the badge. Any other name stays.
+- **Home screen shortcuts carry the badge in the top right corner.** Launchers cover the bottom right one with App Clone's
+  own icon, in right-to-left layouts too, so the position is not mirrored.
 - **Android's warnings are explained, not avoided.** The guide comes before the first installation and after a stopped one.
   It covers every warning instead of predicting one, because Play Protect does not follow its documented rules exactly. It
   says what *Scan app* sends to Google, and never advises to turn Play Protect off.

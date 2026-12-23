@@ -22,11 +22,11 @@ object BadgePainter {
     /** How far the corners of the text may reach towards the edge of the disc. */
     private const val REACH = 0.88f
 
-    fun paint(canvas: Canvas, size: Float, badge: Badge, style: BadgeStyle) {
+    fun paint(canvas: Canvas, size: Float, badge: Badge, style: BadgeStyle, geometry: BadgeGeometry = style.geometry) {
         canvas.save()
         canvas.scale(size / BadgeGeometry.CANVAS, size / BadgeGeometry.CANVAS)
-        if (style == BadgeStyle.MONOCHROME) paintOutline(canvas, style.geometry) else paintDisc(canvas, style.geometry, badge.color)
-        paintText(canvas, badge.text, style)
+        if (style == BadgeStyle.MONOCHROME) paintOutline(canvas, geometry) else paintDisc(canvas, geometry, badge.color)
+        paintText(canvas, badge.text, style, geometry)
         canvas.restore()
     }
 
@@ -47,8 +47,7 @@ object BadgePainter {
         canvas.drawCircle(geometry.centerX, geometry.centerY, geometry.radius, paint)
     }
 
-    private fun paintText(canvas: Canvas, text: String, style: BadgeStyle) {
-        val geometry = style.geometry
+    private fun paintText(canvas: Canvas, text: String, style: BadgeStyle, geometry: BadgeGeometry) {
         // Linear text scales without the rounding that hinting would add at this canvas' tiny text sizes.
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             color = Color.WHITE

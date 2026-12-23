@@ -11,6 +11,9 @@ class BadgeGeometry(val centerX: Float, val centerY: Float, val radius: Float) {
         /** Inside the circle of radius 33 that every launcher mask keeps visible. */
         val ADAPTIVE = BadgeGeometry(67f, 67f, 12.5f)
 
+        /** [ADAPTIVE] in the top corner, for icons whose bottom corner the launcher covers. */
+        val ADAPTIVE_TOP = BadgeGeometry(67f, 41f, 12.5f)
+
         /** For icons that are drawn whole, up to their corners. */
         val LEGACY = BadgeGeometry(82f, 82f, 21f)
     }

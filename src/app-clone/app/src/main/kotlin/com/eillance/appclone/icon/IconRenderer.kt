@@ -7,22 +7,23 @@ import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import com.eillance.appclone.apk.Badge
+import com.eillance.appclone.apk.BadgeGeometry
 import com.eillance.appclone.apk.BadgeStyle
 
 /** Renders app icons as full-bleed adaptive images: 108 units wide, of which launchers show the inner 72. */
 class IconRenderer(private val packages: PackageManager) {
 
     /** Falls back to the system's default icon for an app that is not installed. */
-    fun render(packageName: String, badge: Badge?): Bitmap {
+    fun render(packageName: String, badge: Badge?, position: BadgeGeometry = BadgeGeometry.ADAPTIVE): Bitmap {
         val icon = try {
             packages.getApplicationIcon(packageName)
         } catch (_: PackageManager.NameNotFoundException) {
             packages.defaultActivityIcon
         }
-        return render(icon, badge)
+        return render(icon, badge, position)
     }
 
-    private fun render(icon: Drawable, badge: Badge?): Bitmap {
+    private fun render(icon: Drawable, badge: Badge?, position: BadgeGeometry): Bitmap {
         val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         if (icon is AdaptiveIconDrawable) {
@@ -32,7 +33,7 @@ class IconRenderer(private val packages: PackageManager) {
             canvas.drawColor(Color.WHITE)
             icon.fill(canvas, SIZE / 4)
         }
-        if (badge != null) BadgePainter.paint(canvas, SIZE.toFloat(), badge, BadgeStyle.ADAPTIVE)
+        if (badge != null) BadgePainter.paint(canvas, SIZE.toFloat(), badge, BadgeStyle.ADAPTIVE, position)
         return bitmap
     }
 

@@ -3,8 +3,10 @@ package com.eillance.appclone.launch
 import android.content.Context
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import com.eillance.appclone.apk.Badge
+import com.eillance.appclone.apk.BadgeGeometry
 import com.eillance.appclone.engine.Profile
 import com.eillance.appclone.icon.IconRenderer
 
@@ -23,14 +25,18 @@ class HomeShortcuts(private val context: Context) {
 
     fun disable(profile: Profile) = shortcuts.disableShortcuts(listOf(id(profile)))
 
-    private fun shortcut(profile: Profile): ShortcutInfo {
-        val icon = IconRenderer(context.packageManager).render(profile.packageName, Badge(profile.badgeText, profile.badgeColor))
-        return ShortcutInfo.Builder(context, id(profile))
+    /** Launchers put the icon of the app that made a shortcut in the bottom corner, so the badge goes to the top. */
+    internal fun icon(profile: Profile): Bitmap {
+        val badge = Badge(profile.badgeText, profile.badgeColor)
+        return IconRenderer(context.packageManager).render(profile.packageName, badge, BadgeGeometry.ADAPTIVE_TOP)
+    }
+
+    private fun shortcut(profile: Profile): ShortcutInfo =
+        ShortcutInfo.Builder(context, id(profile))
             .setShortLabel(profile.name)
-            .setIcon(Icon.createWithAdaptiveBitmap(icon))
+            .setIcon(Icon.createWithAdaptiveBitmap(icon(profile)))
             .setIntent(LaunchCloneActivity.intent(context, profile))
             .build()
-    }
 
     private fun id(profile: Profile) = "profile-${profile.id}"
 }
