@@ -40,7 +40,8 @@
     <string name="add_home">Ajouter à l’écran d’accueil</string>
     <string name="add_drawer">Ajouter à la liste des applis</string>
     <string name="add_drawer_text">Installe une minuscule appli qui ouvre ce profil</string>
-    <string name="rename">Renommer</string>
+    <string name="edit_look">Modifier le nom et le badge</string>
+    <string name="edit_look_separate">Le clone est recréé et réinstallé. Ses données sont conservées.</string>
     <string name="stop">Arrêter</string>
     <string name="clear_data">Effacer les données</string>
     <string name="clear_data_question">Effacer toutes les données de %1$s ? Cette action est irréversible.</string>

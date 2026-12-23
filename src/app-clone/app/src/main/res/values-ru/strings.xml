@@ -40,7 +40,8 @@
     <string name="add_home">Добавить на главный экран</string>
     <string name="add_drawer">Добавить в меню приложений</string>
     <string name="add_drawer_text">Установит крошечное приложение, которое открывает этот профиль</string>
-    <string name="rename">Переименовать</string>
+    <string name="edit_look">Изменить имя и метку</string>
+    <string name="edit_look_separate">Клон будет собран и установлен заново. Его данные сохранятся.</string>
     <string name="stop">Остановить</string>
     <string name="clear_data">Очистить данные</string>
     <string name="clear_data_question">Удалить все данные «%1$s»? Это нельзя отменить.</string>

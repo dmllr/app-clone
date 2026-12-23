@@ -40,7 +40,8 @@
     <string name="add_home">إضافة إلى الشاشة الرئيسية</string>
     <string name="add_drawer">إضافة إلى درج التطبيقات</string>
     <string name="add_drawer_text">يثبّت تطبيقًا صغيرًا جدًا يفتح هذا الملف الشخصي</string>
-    <string name="rename">إعادة التسمية</string>
+    <string name="edit_look">تعديل الاسم والشارة</string>
+    <string name="edit_look_separate">سيُعاد إنشاء النسخة وتثبيتها مع الاحتفاظ ببياناتها.</string>
     <string name="stop">إيقاف</string>
     <string name="clear_data">محو البيانات</string>
     <string name="clear_data_question">هل تريد محو كل بيانات %1$s؟ لا يمكن التراجع عن ذلك.</string>

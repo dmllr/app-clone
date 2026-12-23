@@ -119,18 +119,66 @@ class SeparateCloneTest {
         }
     }
 
+    @Test
+    fun aSeparateCloneGetsAnotherLookAndKeepsItsData() {
+        val clone = create(PROBE, "5").first
+        try {
+            assertTrue(run(clone).getValue("launches").startsWith("OK 1 "))
+            // Changes are made in this app, not on top of the clone, which may have turned the screen.
+            shell("input keyevent KEYCODE_HOME")
+            runBlocking { repository.changeLook(clone.clone, "Home", Badge("🏠", Color.RED)) { _, _ -> } }
+
+            val changed = listed(clone) as Clone.Separate
+            assertEquals(Badge("🏠", Color.RED), changed.badge)
+            assertEquals("Home", changed.name)
+            assertEquals(changed.name, context.packageManager.run { getApplicationInfo(clone.clone.packageName, 0).loadLabel(this) })
+            assertShowsBadge(changed)
+            assertTrue("The change lost the data", run(changed).getValue("launches").startsWith("OK 2 "))
+        } finally {
+            runBlocking { repository.delete(clone) }
+        }
+    }
+
+    /** The record is written before the installer asks the user, who may refuse. */
+    @Test
+    fun aChangeThatWasNotInstalledDoesNotShow() {
+        val clone = create(PROBE, "5").first
+        try {
+            SeparateCloneStore(context).save(clone.clone.copy(name = "Refused", badgeText = "X", badgeColor = Color.RED))
+            assertEquals(clone.clone, (listed(clone) as Clone.Separate).clone)
+        } finally {
+            runBlocking { repository.delete(clone) }
+        }
+    }
+
+    @Test
+    fun aProfileAndItsDrawerEntryGetAnotherLook() {
+        val clone = runBlocking {
+            repository.createProfile(PROBE, "Probe 8", Badge("8", 0xFF43A047.toInt()), hideGoogleServices = true)
+        } as Clone.InProfile
+        try {
+            runBlocking {
+                repository.addToDrawer(clone.profile)
+                repository.changeLook(clone.profile, "Probe W", Badge("W", Color.RED))
+            }
+            val changed = listed(clone)
+            assertEquals(Badge("W", Color.RED), changed.badge)
+            assertEquals("Probe W", changed.name)
+            val entry = context.packageManager.getApplicationInfo("com.eillance.appclone.launcher.p${clone.profile.id}", 0)
+            assertEquals(changed.name, entry.loadLabel(context.packageManager))
+        } finally {
+            runBlocking { repository.delete(clone) }
+        }
+    }
+
+    private fun listed(clone: Clone): Clone = runBlocking { repository.all() }.single { it.key == clone.key }
+
     /** Goes through the system's own resource loading, which is stricter than this app's. */
     @Test
     fun theSystemShowsTheBadgeOfAnInstalledClone() {
         val clone = create(PROBE, "🏠").first
         try {
-            val icons = IconRenderer(context.packageManager)
-            val expected = icons.render(PROBE, clone.badge)
-            val shown = icons.render(clone.clone.packageName, badge = null)
-            val differing = (0 until IconRenderer.SIZE step 4).sumOf { y ->
-                (0 until IconRenderer.SIZE step 4).count { x -> isDifferent(expected.getPixel(x, y), shown.getPixel(x, y)) }
-            }
-            assertTrue("$differing samples differ", differing < 100)
+            assertShowsBadge(clone)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val icon = context.packageManager.getApplicationIcon(clone.clone.packageName) as AdaptiveIconDrawable
                 assertNotNull(icon.monochrome)
@@ -138,6 +186,16 @@ class SeparateCloneTest {
         } finally {
             runBlocking { repository.delete(clone) }
         }
+    }
+
+    private fun assertShowsBadge(clone: Clone.Separate) {
+        val icons = IconRenderer(context.packageManager)
+        val expected = icons.render(PROBE, clone.badge)
+        val shown = icons.render(clone.clone.packageName, badge = null)
+        val differing = (0 until IconRenderer.SIZE step 4).sumOf { y ->
+            (0 until IconRenderer.SIZE step 4).count { x -> isDifferent(expected.getPixel(x, y), shown.getPixel(x, y)) }
+        }
+        assertTrue("$differing samples differ", differing < 100)
     }
 
     private fun isDifferent(a: Int, b: Int): Boolean =
@@ -152,7 +210,7 @@ class SeparateCloneTest {
         try {
             runBlocking {
                 repository.addToDrawer(clone.profile)
-                repository.rename(clone.profile, "Renamed probe")
+                repository.changeLook(clone.profile, "Renamed probe", clone.badge)
             }
             val info = context.packageManager.getApplicationInfo(name, 0)
             assertEquals("Renamed probe", info.loadLabel(context.packageManager).toString())

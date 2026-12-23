@@ -83,7 +83,7 @@ class MainViewModel @JvmOverloads constructor(
             val number = repository.nextNumber(app.packageName)
             val obstacle = withContext(Dispatchers.IO) { repository.obstacle(app.packageName) }
             val mode = if (obstacle == null) Mode.PROFILE else Mode.SEPARATE
-            val draft = Draft(app.label, number, BadgeColors.forNumber(number), mode = mode)
+            val draft = Draft(Look("${app.label} $number", Badge("$number", BadgeColors.forNumber(number))), mode)
             mutableState.update { it.copy(screen = Screen.Create(app, draft)) }
         }
     }
@@ -96,13 +96,13 @@ class MainViewModel @JvmOverloads constructor(
     fun create() {
         val screen = state.value.screen as? Screen.Create ?: return
         val draft = screen.draft
-        val name = draft.name
+        val (name, badge) = draft.look.run { name to badge }
         when (draft.mode) {
             Mode.PROFILE -> work(name) {
-                created(repository.createProfile(screen.app.packageName, name, draft.badge, draft.hideGoogleServices))
+                created(repository.createProfile(screen.app.packageName, name, badge, draft.hideGoogleServices))
             }
             Mode.SEPARATE -> install(name) {
-                val (clone, unpatched) = repository.createSeparate(screen.app.packageName, name, draft.badge, ::report)
+                val (clone, unpatched) = repository.createSeparate(screen.app.packageName, name, badge, ::report)
                 if (unpatched.isNotEmpty()) show(text(R.string.unpatched, unpatched.joinToString().isolated()))
                 created(clone)
             }
@@ -119,10 +119,12 @@ class MainViewModel @JvmOverloads constructor(
 
     fun clearData(clone: Clone.InProfile) = work(clone.name) { repository.clearData(clone.profile) }
 
-    /** Installs only if the profile has an app drawer entry, so there is nothing to explain in advance. */
-    fun rename(clone: Clone.InProfile, name: String): Unit = work(clone.name, onCancelled = { guide(wasStopped = true) { rename(clone, name) } }) {
-        repository.rename(clone.profile, name)
-        withContext(Dispatchers.IO) { shortcuts.rename(clone.profile.copy(name = name)) }
+    fun changeLook(clone: Clone, look: Look): Unit = when (clone) {
+        // Installs only if the profile has an app drawer entry, so there is nothing to explain in advance.
+        is Clone.InProfile -> work(clone.name, onCancelled = { guide(wasStopped = true) { changeLook(clone, look) } }) {
+            repository.changeLook(clone.profile, look.name, look.badge)
+        }
+        is Clone.Separate -> install(clone.name) { repository.changeLook(clone.clone, look.name, look.badge, ::report) }
     }
 
     fun addToHome(clone: Clone.InProfile) = work(clone.name) {

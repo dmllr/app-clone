@@ -12,7 +12,7 @@ App Clone makes additional copies of installed Android apps.
 4. The number of clones is unlimited.
 
 5. While cloning, the user can choose the badge and the name. The badge is the next free number by default, the name is the
-   original's name followed by the badge.
+   original's name followed by the badge. Both can be changed later, together, for clones of both kinds.
 
 6. The app speaks English, Arabic, Chinese (Simplified), French, German, Hindi, Portuguese (Brazil), Russian and Spanish, and
    supports right-to-left layouts.
@@ -26,6 +26,7 @@ App Clone makes additional copies of installed Android apps.
 - **Google Play services are hidden from profiles by default**, because the alternative is a crash in many apps.
 - **A badge holds up to two characters**, and an emoji counts as one. Three are not legible at the size of a launcher icon.
 - **Clones may share a badge.** Package names count on their own, so the badge is free to mean what the user wants.
+- **A name that ends with the badge follows it** while the user edits the badge. Any other name stays.
 - **Android's warnings are explained, not avoided.** The guide comes before the first installation and after a stopped one.
   It covers every warning instead of predicting one, because Play Protect does not follow its documented rules exactly. It
   says what *Scan app* sends to Google, and never advises to turn Play Protect off.

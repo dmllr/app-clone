@@ -40,7 +40,8 @@
     <string name="add_home">Adicionar à tela inicial</string>
     <string name="add_drawer">Adicionar à gaveta de apps</string>
     <string name="add_drawer_text">Instala um app minúsculo que abre este perfil</string>
-    <string name="rename">Renomear</string>
+    <string name="edit_look">Alterar nome e selo</string>
+    <string name="edit_look_separate">O clone é recriado e reinstalado. Os dados dele são mantidos.</string>
     <string name="stop">Parar</string>
     <string name="clear_data">Limpar dados</string>
     <string name="clear_data_question">Limpar todos os dados de %1$s? Não é possível desfazer essa ação.</string>

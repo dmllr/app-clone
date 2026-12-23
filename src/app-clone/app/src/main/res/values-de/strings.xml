@@ -40,7 +40,8 @@
     <string name="add_home">Zum Startbildschirm hinzufügen</string>
     <string name="add_drawer">Zur App-Übersicht hinzufügen</string>
     <string name="add_drawer_text">Installiert eine winzige App, die dieses Profil öffnet</string>
-    <string name="rename">Umbenennen</string>
+    <string name="edit_look">Name und Kennzeichen ändern</string>
+    <string name="edit_look_separate">Der Klon wird neu erstellt und installiert. Seine Daten bleiben erhalten.</string>
     <string name="stop">Beenden</string>
     <string name="clear_data">Daten löschen</string>
     <string name="clear_data_question">Alle Daten von %1$s löschen? Das lässt sich nicht rückgängig machen.</string>

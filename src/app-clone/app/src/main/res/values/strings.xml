@@ -41,7 +41,8 @@
     <string name="add_home">Add to home screen</string>
     <string name="add_drawer">Add to app drawer</string>
     <string name="add_drawer_text">Installs a tiny app that opens this profile</string>
-    <string name="rename">Rename</string>
+    <string name="edit_look">Edit name and badge</string>
+    <string name="edit_look_separate">The clone is rebuilt and installed again. Its data stays.</string>
     <string name="stop">Stop</string>
     <string name="clear_data">Clear data</string>
     <string name="clear_data_question">Clear all data of %1$s? This cannot be undone.</string>

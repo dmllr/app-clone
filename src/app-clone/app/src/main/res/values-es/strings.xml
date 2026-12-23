@@ -40,7 +40,8 @@
     <string name="add_home">Añadir a la pantalla de inicio</string>
     <string name="add_drawer">Añadir al cajón de apps</string>
     <string name="add_drawer_text">Instala una app diminuta que abre este perfil</string>
-    <string name="rename">Cambiar nombre</string>
+    <string name="edit_look">Cambiar nombre y distintivo</string>
+    <string name="edit_look_separate">El clon se vuelve a crear e instalar. Sus datos se conservan.</string>
     <string name="stop">Detener</string>
     <string name="clear_data">Borrar datos</string>
     <string name="clear_data_question">¿Borrar todos los datos de %1$s? Esta acción no se puede deshacer.</string>

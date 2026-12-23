@@ -43,8 +43,12 @@ The badge is an image, not a vector: its text can be anything, and emoji exist o
 can refer to an image only by a resource id, so `ResourceTable.addFiles` adds a resource type of its own to the table.
 Existing ids stay as they are.
 
-The manifest carries the badge's text and color as `<meta-data>`, from which App Clone restores a lost record. The number
-in the package name is independent of the badge.
+The manifest carries the badge's text and color as `<meta-data>`. App Clone shows what the installed clone carries, not what
+it recorded, because the user can stop a change in the installer; a lost record is restored the same way. The number in the
+package name is independent of the badge.
+
+A new name or badge means a new APK: the clone is rebuilt from the original's current version and installed over itself,
+which keeps its data.
 
 ## Limits
 

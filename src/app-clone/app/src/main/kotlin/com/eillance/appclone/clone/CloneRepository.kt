@@ -2,6 +2,7 @@ package com.eillance.appclone.clone
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import com.eillance.appclone.apk.ApkFormatException
 import com.eillance.appclone.apk.Badge
@@ -13,6 +14,7 @@ import com.eillance.appclone.engine.host.ProfileLauncher
 import com.eillance.appclone.install.InstallResult
 import com.eillance.appclone.install.PackageInstalls
 import com.eillance.appclone.launch.DrawerApps
+import com.eillance.appclone.launch.HomeShortcuts
 import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +30,7 @@ class CloneRepository(private val context: Context) {
     private val installs = PackageInstalls(context)
     private val factory = ApkFactory(context)
     private val drawerApps = DrawerApps(context, factory, installs)
+    private val shortcuts = HomeShortcuts(context)
 
     enum class Stage { PATCHING, INSTALLING }
 
@@ -121,11 +124,18 @@ class CloneRepository(private val context: Context) {
     }
 
     @Throws(CloneException::class)
-    suspend fun rename(profile: Profile, name: String) = translating {
-        val renamed = profile.copy(name = name)
-        profiles.save(renamed)
-        if (drawerApps.isInstalled(renamed)) drawerApps.install(renamed).orThrow()
+    suspend fun changeLook(profile: Profile, name: String, badge: Badge) = translating {
+        val changed = profile.copy(name = name, badgeText = badge.text, badgeColor = badge.color)
+        profiles.save(changed)
+        shortcuts.update(changed)
+        // Last, because the user can stop this installation.
+        if (drawerApps.isInstalled(changed)) drawerApps.install(changed).orThrow()
     }
+
+    /** Rebuilds [clone], whose APK contains its name and badge, from the original's current version, keeping its data. */
+    @Throws(CloneException::class)
+    suspend fun changeLook(clone: SeparateClone, name: String, badge: Badge, onProgress: (Stage, Float) -> Unit) =
+        update(clone.copy(name = name, badgeText = badge.text, badgeColor = badge.color), onProgress)
 
     @Throws(CloneException::class)
     suspend fun addToDrawer(profile: Profile) = translating { drawerApps.install(profile).orThrow() }
@@ -146,12 +156,17 @@ class CloneRepository(private val context: Context) {
 
     /**
      * Separate clones that are installed, with their versions. A record without an app stays: the app may be on its way
-     * through the installer at this moment.
+     * through the installer at this moment. The name and badge come from the app: the record is ahead of it while a change
+     * waits for the installer, and stays so if the user stops it.
      */
     private fun separateClones(): List<Pair<SeparateClone, Pair<Long, String>>> {
         val recorded = separate.all()
         val found = lost.find(known = recorded.mapTo(HashSet()) { it.packageName }).onEach(separate::save)
-        return (recorded + found).mapNotNull { clone -> version(clone.packageName)?.let { clone to it } }
+        return (recorded + found).mapNotNull { clone ->
+            val info = packageInfo(clone.packageName) ?: return@mapNotNull null
+            val app = info.applicationInfo ?: return@mapNotNull null
+            clone.asInstalled(app, packages) to info.version
+        }
     }
 
     private fun InstallResult.orThrow() = when (this) {
@@ -172,8 +187,12 @@ class CloneRepository(private val context: Context) {
         }
     }
 
-    private fun version(packageName: String): Pair<Long, String>? = try {
-        packages.getPackageInfo(packageName, 0).let { it.longVersionCode to it.versionName.orEmpty() }
+    private fun version(packageName: String): Pair<Long, String>? = packageInfo(packageName)?.version
+
+    private val PackageInfo.version: Pair<Long, String> get() = longVersionCode to versionName.orEmpty()
+
+    private fun packageInfo(packageName: String): PackageInfo? = try {
+        packages.getPackageInfo(packageName, PackageManager.GET_META_DATA)
     } catch (_: PackageManager.NameNotFoundException) {
         null
     }

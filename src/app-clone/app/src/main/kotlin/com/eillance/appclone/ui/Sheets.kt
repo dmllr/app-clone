@@ -17,7 +17,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,18 +27,18 @@ import androidx.compose.ui.unit.dp
 import com.eillance.appclone.R
 import com.eillance.appclone.clone.Clone
 
-private enum class Question { RENAME, CLEAR, DELETE }
+private enum class Question { LOOK, CLEAR, DELETE }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CloneMenu(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
-    var question by remember { mutableStateOf<Question?>(null) }
+    var question by rememberSaveable { mutableStateOf<Question?>(null) }
     fun act(action: () -> Unit) {
         onDismiss()
         action()
     }
     when (question) {
-        Question.RENAME -> RenameDialog(clone.name, onDismiss) { name -> act { model.rename(clone as Clone.InProfile, name) } }
+        Question.LOOK -> LookSheet(clone, model::icon, onDismiss) { look -> act { model.changeLook(clone, look) } }
         Question.CLEAR -> ConfirmDialog(stringResource(R.string.clear_data_question, clone.name.isolated()), stringResource(R.string.clear_data), onDismiss) {
             act { model.clearData(clone as Clone.InProfile) }
         }
@@ -59,7 +59,7 @@ fun CloneMenu(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
                 }
                 when (clone) {
                     is Clone.InProfile -> ProfileActions(clone, model, ::act) { question = it }
-                    is Clone.Separate -> SeparateActions(clone, model, ::act)
+                    is Clone.Separate -> SeparateActions(clone, model, ::act) { question = it }
                 }
             }
         }
@@ -74,22 +74,25 @@ private fun ProfileActions(clone: Clone.InProfile, model: MainViewModel, act: ((
     }
     Group { LaunchEntryActions(clone, model, act) }
     Group {
-        Action(R.drawable.ic_edit, stringResource(R.string.rename)) { ask(Question.RENAME) }
+        Action(R.drawable.ic_edit, stringResource(R.string.edit_look)) { ask(Question.LOOK) }
         Action(R.drawable.ic_erase, stringResource(R.string.clear_data)) { ask(Question.CLEAR) }
         Action(R.drawable.ic_delete, stringResource(R.string.delete), destructive = true) { ask(Question.DELETE) }
     }
 }
 
 @Composable
-private fun SeparateActions(clone: Clone.Separate, model: MainViewModel, act: (() -> Unit) -> Unit) {
+private fun SeparateActions(clone: Clone.Separate, model: MainViewModel, act: (() -> Unit) -> Unit, ask: (Question) -> Unit) {
     Group {
         Action(R.drawable.ic_open, stringResource(R.string.open)) { act { model.open(clone) } }
         clone.newVersion?.let { version ->
             Action(R.drawable.ic_update, stringResource(R.string.update, version.isolated())) { act { model.update(clone) } }
         }
     }
-    // Android asks for confirmation itself.
-    Group { Action(R.drawable.ic_delete, stringResource(R.string.uninstall), destructive = true) { act { model.delete(clone) } } }
+    Group {
+        Action(R.drawable.ic_edit, stringResource(R.string.edit_look)) { ask(Question.LOOK) }
+        // Android asks for confirmation itself.
+        Action(R.drawable.ic_delete, stringResource(R.string.uninstall), destructive = true) { act { model.delete(clone) } }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

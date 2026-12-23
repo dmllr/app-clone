@@ -40,7 +40,8 @@
     <string name="add_home">添加到主屏幕</string>
     <string name="add_drawer">添加到应用列表</string>
     <string name="add_drawer_text">安装一个用于打开此分身的微型应用</string>
-    <string name="rename">重命名</string>
+    <string name="edit_look">修改名称和角标</string>
+    <string name="edit_look_separate">分身将重新制作并安装，数据会保留。</string>
     <string name="stop">停止</string>
     <string name="clear_data">清除数据</string>
     <string name="clear_data_question">要清除 %1$s 的所有数据吗？此操作无法撤消。</string>

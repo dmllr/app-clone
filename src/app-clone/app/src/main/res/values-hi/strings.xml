@@ -40,7 +40,8 @@
     <string name="add_home">होम स्क्रीन पर जोड़ें</string>
     <string name="add_drawer">ऐप्लिकेशन ड्रॉअर में जोड़ें</string>
     <string name="add_drawer_text">इस प्रोफ़ाइल को खोलने वाला एक बहुत छोटा ऐप्लिकेशन इंस्टॉल करता है</string>
-    <string name="rename">नाम बदलें</string>
+    <string name="edit_look">नाम और बैज बदलें</string>
+    <string name="edit_look_separate">क्लोन फिर से बनाकर इंस्टॉल किया जाएगा. उसका डेटा बना रहेगा.</string>
     <string name="stop">रोकें</string>
     <string name="clear_data">डेटा मिटाएं</string>
     <string name="clear_data_question">क्या %1$s का सारा डेटा मिटाना है? इसे पहले जैसा नहीं किया जा सकता.</string>

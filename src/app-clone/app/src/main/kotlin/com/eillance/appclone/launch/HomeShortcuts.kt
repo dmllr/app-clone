@@ -16,7 +16,8 @@ class HomeShortcuts(private val context: Context) {
     fun pin(profile: Profile): Boolean =
         shortcuts.isRequestPinShortcutSupported && shortcuts.requestPinShortcut(shortcut(profile), null)
 
-    fun rename(profile: Profile) {
+    /** Brings the name and the icon up to date, if the profile has a shortcut. */
+    fun update(profile: Profile) {
         if (shortcuts.pinnedShortcuts.any { it.id == id(profile) }) shortcuts.updateShortcuts(listOf(shortcut(profile)))
     }
 
