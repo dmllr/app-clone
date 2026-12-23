@@ -1,16 +1,15 @@
 package com.eillance.appclone.ui
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -22,8 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,31 +46,50 @@ fun CloneMenu(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
             act { model.delete(clone) }
         }
         null -> ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(clone.sourcePackage, clone.badge, 48.dp, model::icon)
-                Text(clone.name, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleLarge)
-            }
-            Column(Modifier.padding(bottom = 16.dp)) {
-                Action(R.drawable.ic_open, stringResource(R.string.open)) { act { model.open(clone) } }
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                    AppIcon(clone.sourcePackage, clone.badge, 60.dp, model::icon)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(clone.name, style = MaterialTheme.typography.titleLarge)
+                        KindLabel(clone)
+                    }
+                }
                 when (clone) {
-                    is Clone.InProfile -> {
-                        LaunchEntryActions(clone, model, ::act)
-                        if (clone.isRunning) Action(R.drawable.ic_stop, stringResource(R.string.stop)) { act { model.stop(clone) } }
-                        Action(R.drawable.ic_edit, stringResource(R.string.rename)) { question = Question.RENAME }
-                        Action(R.drawable.ic_clear, stringResource(R.string.clear_data)) { question = Question.CLEAR }
-                        Action(R.drawable.ic_clear, stringResource(R.string.delete), destructive = true) { question = Question.DELETE }
-                    }
-                    is Clone.Separate -> {
-                        clone.newVersion?.let { version ->
-                            Action(R.drawable.ic_update, stringResource(R.string.update, version)) { act { model.update(clone) } }
-                        }
-                        // Android asks for confirmation itself.
-                        Action(R.drawable.ic_clear, stringResource(R.string.uninstall), destructive = true) { act { model.delete(clone) } }
-                    }
+                    is Clone.InProfile -> ProfileActions(clone, model, ::act) { question = it }
+                    is Clone.Separate -> SeparateActions(clone, model, ::act)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ProfileActions(clone: Clone.InProfile, model: MainViewModel, act: (() -> Unit) -> Unit, ask: (Question) -> Unit) {
+    Group {
+        Action(R.drawable.ic_open, stringResource(R.string.open)) { act { model.open(clone) } }
+        if (clone.isRunning) Action(R.drawable.ic_stop, stringResource(R.string.stop)) { act { model.stop(clone) } }
+    }
+    Group { LaunchEntryActions(clone, model, act) }
+    Group {
+        Action(R.drawable.ic_edit, stringResource(R.string.rename)) { ask(Question.RENAME) }
+        Action(R.drawable.ic_erase, stringResource(R.string.clear_data)) { ask(Question.CLEAR) }
+        Action(R.drawable.ic_delete, stringResource(R.string.delete), destructive = true) { ask(Question.DELETE) }
+    }
+}
+
+@Composable
+private fun SeparateActions(clone: Clone.Separate, model: MainViewModel, act: (() -> Unit) -> Unit) {
+    Group {
+        Action(R.drawable.ic_open, stringResource(R.string.open)) { act { model.open(clone) } }
+        clone.newVersion?.let { version ->
+            Action(R.drawable.ic_update, stringResource(R.string.update, version)) { act { model.update(clone) } }
+        }
+    }
+    // Android asks for confirmation itself.
+    Group { Action(R.drawable.ic_delete, stringResource(R.string.uninstall), destructive = true) { act { model.delete(clone) } } }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,20 +97,20 @@ fun CloneMenu(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
 fun ReadySheet(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            AppIcon(clone.sourcePackage, clone.badge, 88.dp, model::icon)
+            AppIcon(clone.sourcePackage, clone.badge, 104.dp, model::icon)
             Text(stringResource(R.string.ready_title, clone.name), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Button(
                 onClick = {
                     onDismiss()
                     model.open(clone)
                 },
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            ) { Text(stringResource(R.string.open)) }
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) { Text(stringResource(R.string.open), style = MaterialTheme.typography.titleMedium) }
             if (clone is Clone.InProfile) {
-                Column {
+                Group {
                     LaunchEntryActions(clone, model) { action ->
                         onDismiss()
                         action()
@@ -109,19 +125,4 @@ fun ReadySheet(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
 private fun LaunchEntryActions(clone: Clone.InProfile, model: MainViewModel, act: (() -> Unit) -> Unit) {
     Action(R.drawable.ic_home, stringResource(R.string.add_home)) { act { model.addToHome(clone) } }
     Action(R.drawable.ic_drawer, stringResource(R.string.add_drawer), stringResource(R.string.add_drawer_text)) { act { model.addToDrawer(clone) } }
-}
-
-@Composable
-private fun Action(@DrawableRes icon: Int, text: String, detail: String? = null, destructive: Boolean = false, onClick: () -> Unit) {
-    val color: Color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(icon), contentDescription = null, Modifier.size(24.dp), tint = color)
-        Column {
-            Text(text, style = MaterialTheme.typography.bodyLarge, color = color)
-            detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-    }
 }
