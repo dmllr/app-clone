@@ -73,13 +73,19 @@ class ProfileProbeTest {
 
     @Test
     fun moreProfilesThanSlotsTakeTurns() {
-        val clones = (1..StubNames.SLOT_COUNT + 1).map { create(910 + it) }
+        val clones = (1..StubNames.SLOT_COUNT + 1).map { create(910 + it).also(::keepIdle) }
         clones.forEach(::start)
         val stopped = clones.filterNot(::isRunning)
         assertTrue("One slot too few for all", stopped.isNotEmpty())
         assertFalse("The latest profile must not make room", clones.last() in stopped)
         start(stopped.first())
         assertTrue(isRunning(stopped.first()))
+    }
+
+    /** The checks open activities, and with many probes at once one covers the other before it has a process. */
+    private fun keepIdle(clone: Clone.InProfile) {
+        val marker = File(ProfileStore(context).externalDir(clone.profile.id), "Android/data/$PROBE/files/idle")
+        assertTrue(marker.parentFile!!.mkdirs() && marker.createNewFile())
     }
 
     private fun start(clone: Clone.InProfile) {

@@ -41,7 +41,10 @@ import java.io.File
 import java.net.InetAddress
 import kotlin.concurrent.thread
 
-/** Runs every check once per start, and shows and logs one `name=OK|FAIL detail` line for each. */
+/**
+ * Runs every check once per start, and shows and logs one `name=OK|FAIL detail` line for each. Does nothing if a file named
+ * `idle` is in its external directory.
+ */
 class MainActivity : Activity() {
     private lateinit var output: TextView
     private val lines = ArrayList<String>()
@@ -65,6 +68,7 @@ class MainActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus || !isWaiting) return
         isWaiting = false
+        if (File(getExternalFilesDir(null), "idle").exists()) return
         thread(name = "checks") { runChecks() }
     }
 
