@@ -22,12 +22,11 @@ internal class SlotAllocator(private val context: Context) {
     fun acquire(profileId: Int, mayStopOthers: Boolean): Int? = synchronized(LOCK) {
         slotOf(profileId)?.let { return@synchronized take(it, profileId) }
         val running = processes()
-        val slot = (0 until StubNames.SLOT_COUNT).minWith(
-            compareBy({ owner(it) != null }, { it in running }, { running[it]?.let { process -> -process.importance } }, ::usedAt),
-        )
-        if (slot in running && !mayStopOthers) return@synchronized null
-        release(slot)
-        take(slot, profileId)
+        val now = System.currentTimeMillis()
+        val slot = List(StubNames.SLOT_COUNT) { Slot(it, owner(it) != null, running[it]?.importance, usedAt(it)) }.leastNeeded(now)
+        if (slot.isBusy(now) && !mayStopOthers) return@synchronized null
+        release(slot.number)
+        take(slot.number, profileId)
     }
 
     /** Whether the process of [slot] may run [profileId]. A slot nobody owns goes to whoever asks. */
