@@ -1,6 +1,7 @@
 package com.eillance.appclone
 
 import android.app.LocaleManager
+import android.app.UiAutomation
 import android.content.Context
 import android.os.Build
 import android.os.LocaleList
@@ -21,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -129,7 +131,6 @@ class ProfileProbeTest {
     }
 
     private fun withRotation(block: (turn: (Int) -> Unit) -> Unit) {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.reader().readText().trim() }
         val before = listOf("user_rotation", "accelerometer_rotation").associateWith { shell("settings get system $it") }
         try {
@@ -180,8 +181,17 @@ class ProfileProbeTest {
         Thread.sleep(700)
     }
 
-    private companion object {
-        const val PROBE = "com.eillance.appclone.probe"
-        const val TIMEOUT_MS = 60_000L
+    companion object {
+        private lateinit var automation: UiAutomation
+
+        /** When it disconnects, it restores the rotation it found: so it must connect before a probe turns the screen. */
+        @BeforeClass
+        @JvmStatic
+        fun connect() {
+            automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        }
+
+        private const val PROBE = "com.eillance.appclone.probe"
+        private const val TIMEOUT_MS = 60_000L
     }
 }

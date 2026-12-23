@@ -54,6 +54,8 @@ class MainActivity : Activity() {
     private val lines = ArrayList<String>()
     private var isWaiting = false
     private var language = ""
+    private var chosenLanguage: String? = null
+    private val start = Runnable(::startChecks)
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -93,12 +95,23 @@ class MainActivity : Activity() {
         state.putBoolean(WAITING, isWaiting)
     }
 
-    /** The system may recreate the activity right after its app was installed; only the one that stays gets the focus. */
+    /**
+     * The system may recreate the activity right after its app was installed, or when the screen turns back from the
+     * orientation of the app before. The checks belong to the one that stays.
+     */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus || !isWaiting) return
+        output.removeCallbacks(start)
+        if (hasFocus && isWaiting && !idle.exists()) output.postDelayed(start, 1_000)
+    }
+
+    override fun onDestroy() {
+        output.removeCallbacks(start)
+        super.onDestroy()
+    }
+
+    private fun startChecks() {
         isWaiting = false
-        if (idle.exists()) return
         thread(name = "checks") { runChecks() }
     }
 
@@ -222,7 +235,8 @@ class MainActivity : Activity() {
             Signals.await("recreated").also { require(it == expected.toString()) { it } }
         }
         check("language-after-rotation") {
-            Signals.await("recreated-language").also { require(it == language) { "$it instead of $language" } }
+            val expected = chosenLanguage ?: language
+            Signals.await("recreated-language").also { require(it == expected) { "$it instead of $expected" } }
         }
         check("permissions") {
             val state = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -293,6 +307,7 @@ class MainActivity : Activity() {
             languages += Signals.await("language")
         }
         val chosen = if (before == "ja") "ko" else "ja"
+        chosenLanguage = chosen
         manager.applicationLocales = LocaleList.forLanguageTags(chosen)
         Signals.await("language").also { require(it == chosen) { "the activity got $it" } }
         manager.applicationLocales.toLanguageTags().also { require(it == chosen) { "the system answers $it" } }
