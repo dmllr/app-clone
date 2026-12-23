@@ -14,6 +14,9 @@ App Clone makes additional copies of installed Android apps.
 5. While cloning, the user can choose the badge and the name. The badge is the next free number by default, the name is the
    original's name followed by the badge.
 
+6. The app speaks English, Arabic, Chinese (Simplified), French, German, Hindi, Portuguese (Brazil), Russian and Spanish, and
+   supports right-to-left layouts.
+
 ## Decisions
 
 - **Minimum Android 12.** Each release changes the internals mode A depends on. API 31 to 37 are supported; tests cover
@@ -26,4 +29,6 @@ App Clone makes additional copies of installed Android apps.
 - **Android's warnings are explained, not avoided.** The guide comes before the first installation and after a stopped one.
   It covers every warning instead of predicting one, because Play Protect does not follow its documented rules exactly. It
   says what *Scan app* sends to Google, and never advises to turn Play Protect off.
+- **Quoted warnings use Google's own translations**, taken from the resources of the Play Store and Settings apps, so that
+  users find the words on their screen. Latin American Spanish differs there and has its own variants.
 - **Not for Google Play.** Mode A uses non-SDK interfaces, and the app needs `QUERY_ALL_PACKAGES`.

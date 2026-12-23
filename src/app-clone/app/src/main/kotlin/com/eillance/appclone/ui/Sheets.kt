@@ -39,10 +39,10 @@ fun CloneMenu(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
     }
     when (question) {
         Question.RENAME -> RenameDialog(clone.name, onDismiss) { name -> act { model.rename(clone as Clone.InProfile, name) } }
-        Question.CLEAR -> ConfirmDialog(stringResource(R.string.clear_data_question, clone.name), stringResource(R.string.clear_data), onDismiss) {
+        Question.CLEAR -> ConfirmDialog(stringResource(R.string.clear_data_question, clone.name.isolated()), stringResource(R.string.clear_data), onDismiss) {
             act { model.clearData(clone as Clone.InProfile) }
         }
-        Question.DELETE -> ConfirmDialog(stringResource(R.string.delete_question, clone.name), stringResource(R.string.delete), onDismiss) {
+        Question.DELETE -> ConfirmDialog(stringResource(R.string.delete_question, clone.name.isolated()), stringResource(R.string.delete), onDismiss) {
             act { model.delete(clone) }
         }
         null -> ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -85,7 +85,7 @@ private fun SeparateActions(clone: Clone.Separate, model: MainViewModel, act: ((
     Group {
         Action(R.drawable.ic_open, stringResource(R.string.open)) { act { model.open(clone) } }
         clone.newVersion?.let { version ->
-            Action(R.drawable.ic_update, stringResource(R.string.update, version)) { act { model.update(clone) } }
+            Action(R.drawable.ic_update, stringResource(R.string.update, version.isolated())) { act { model.update(clone) } }
         }
     }
     // Android asks for confirmation itself.
@@ -101,7 +101,7 @@ fun ReadySheet(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             AppIcon(clone.sourcePackage, clone.badge, 104.dp, model::icon)
-            Text(stringResource(R.string.ready_title, clone.name), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.ready_title, clone.name.isolated()), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Button(
                 onClick = {
                     onDismiss()

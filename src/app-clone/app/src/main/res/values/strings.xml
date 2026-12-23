@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">App Clone</string>
+    <string name="app_name" translatable="false">App Clone</string>
     <string name="home_empty_title">Run any app twice</string>
     <string name="home_empty_text">Make a clone with its own data, accounts and settings. Make as many as you like.</string>
     <string name="new_clone">New clone</string>

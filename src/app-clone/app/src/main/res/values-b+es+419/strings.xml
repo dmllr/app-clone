@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_empty">Ninguna app coincide con “%1$s”.</string>
+    <string name="add_home">Agregar a la pantalla principal</string>
+    <string name="add_drawer">Agregar al cajón de apps</string>
+    <string name="error_storage">No hay espacio suficiente o no se pudo leer la app: %1$s</string>
+    <string name="error_install">Android rechazó la instalación: %1$s</string>
+    <string name="error_profile_gone">Este clon se eliminó.</string>
+    <string name="guide_text">Cada clon es una app nueva que Google nunca vio, así que Play Protect puede detenerse a preguntar. Es lo esperado.</string>
+    <string name="guide_stopped_title">El clon no se instaló</string>
+    <string name="guide_stopped_text">Si lo detuviste tú, no hay nada que hacer. Si te frenó una advertencia, búscala aquí abajo.</string>
+    <string name="guide_source_action">Activa “Confiar en esta fuente” y vuelve atrás.</string>
+    <string name="guide_scan_title">“Se recomienda analizar la app”</string>
+    <string name="guide_scan_text">Play Protect aún no conoce esta app. No encontró nada malo. “Analizar app” envía el clon a Google.</string>
+    <string name="guide_scan_action">Para instalarlo sin enviarlo, presiona “Más detalles” y luego “Instalar sin analizar”.</string>
+    <string name="guide_unsafe_title">“Se bloqueó la app no segura”</string>
+    <string name="guide_unsafe_action">Si confías en la original, presiona “Más detalles” y luego “Instalar igual”.</string>
+</resources>

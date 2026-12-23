@@ -103,7 +103,7 @@ class MainViewModel @JvmOverloads constructor(
             }
             Mode.SEPARATE -> install(name) {
                 val (clone, unpatched) = repository.createSeparate(screen.app.packageName, name, draft.badge, ::report)
-                if (unpatched.isNotEmpty()) show(text(R.string.unpatched, unpatched.joinToString()))
+                if (unpatched.isNotEmpty()) show(text(R.string.unpatched, unpatched.joinToString().isolated()))
                 created(clone)
             }
         }

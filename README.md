@@ -52,6 +52,14 @@ device.
 - The key that signs the clones lives in the Android Keystore and disappears with App Clone. After reinstalling App
   Clone, existing clones keep working but cannot be updated.
 
+## Languages
+
+English, Arabic, Chinese (Simplified), French, German, Hindi, Portuguese (Brazil), Russian and Spanish. Android 13 and later
+can set a language for App Clone alone.
+
+To add one: translate `strings.xml` in `app` and `launcher`, list the language in `locales_config.xml` and in
+`TranslationsTest`, which finds missing texts and placeholders.
+
 ## Development
 
 Requirements: Android Studio (its JDK), Android SDK 37 and [go-task](https://taskfile.dev).

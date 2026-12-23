@@ -12,6 +12,6 @@ class InstalledApps(private val packages: PackageManager, private val ownPackage
             .distinctBy { it.packageName }
             .filter { it.packageName !in excluded && it.packageName != ownPackage && !it.packageName.startsWith("$ownPackage.launcher.") }
             .map { InstalledApp(it.packageName, it.loadLabel(packages).toString()) }
-            .sortedBy { it.label.lowercase() }
+            .sortedByLabel()
     }
 }

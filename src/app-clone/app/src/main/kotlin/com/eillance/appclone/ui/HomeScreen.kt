@@ -107,7 +107,7 @@ private fun CloneCard(clone: Clone, icons: IconSource, onOpen: () -> Unit, onMen
                     CloneStatus(clone)
                 }
             }
-            IconButton(onClick = onMenu) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more, clone.name)) }
+            IconButton(onClick = onMenu) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more, clone.name.isolated())) }
         }
     }
 }

@@ -60,7 +60,7 @@ fun PickerScreen(apps: List<InstalledApp>?, icons: IconSource, onChoose: (Instal
             when {
                 matches == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 matches.isEmpty() -> Text(
-                    stringResource(R.string.search_empty, query), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.search_empty, query.isolated()), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 else -> LazyColumn { items(matches, key = { it.packageName }) { AppRow(it, icons) { onChoose(it) } } }
             }

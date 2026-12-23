@@ -22,7 +22,7 @@ public final class LauncherActivity extends Activity {
                     .putExtra("appclone.token", values.getString("appclone.token"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
         } catch (PackageManager.NameNotFoundException | ActivityNotFoundException e) {
-            Toast.makeText(this, "App Clone is not installed", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.host_missing, Toast.LENGTH_LONG).show();
         }
         finish();
     }

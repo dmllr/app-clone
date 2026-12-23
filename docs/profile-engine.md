@@ -64,6 +64,7 @@ intents without a mutability flag (`CompatChanges`), foreground services without
 
 - Autofill services see App Clone in place of the guest, so they suggest what is saved for App Clone.
 - Every guest runs in one process, whatever its manifest says.
+- A language that is set for App Clone alone (Android 13 and later) applies to its guests as well.
 - Manifest receivers listen only while the guest runs. Alarms and jobs start it, but not after a reboot.
 - `singleInstance` and task affinities apply within a slot's task.
 - Native code that opens `/data/data/<package>` directly finds the original's directory, and no access. There are no
