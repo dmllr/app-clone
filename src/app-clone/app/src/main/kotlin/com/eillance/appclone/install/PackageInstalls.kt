@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.IntentSender
 import android.content.pm.PackageInstaller
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import java.io.File
@@ -28,7 +29,16 @@ class PackageInstalls(private val context: Context) {
         return try {
             awaitStatus { sender -> installer.openSession(sessionId).use { it.commit(sender) } }
         } finally {
-            if (installer.getSessionInfo(sessionId) != null) installer.abandonSession(sessionId)
+            if (installer.getSessionInfo(sessionId) != null) abandon(sessionId)
+        }
+    }
+
+    /** A session can end by itself between the look at it and this call. Some releases then deny that it belongs to this app. */
+    internal fun abandon(sessionId: Int) {
+        try {
+            installer.abandonSession(sessionId)
+        } catch (e: SecurityException) {
+            Log.i(TAG, "Session $sessionId had already ended", e)
         }
     }
 
@@ -85,6 +95,7 @@ class PackageInstalls(private val context: Context) {
     }
 
     private companion object {
+        const val TAG = "PackageInstalls"
         const val BUFFER_SIZE = 1 shl 20
     }
 }
