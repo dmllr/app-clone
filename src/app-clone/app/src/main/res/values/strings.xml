@@ -16,7 +16,8 @@
     <string name="search_empty">No app matches “%1$s”.</string>
     <string name="create_title">New clone</string>
     <string name="clone_name">Name</string>
-    <string name="badge_color">Badge color</string>
+    <string name="badge">Badge</string>
+    <string name="badge_text">Marks the icon. One or two letters or digits, or an emoji.</string>
     <string name="mode_title">How to clone</string>
     <string name="mode_profile_text">Ready at once and takes no extra space. Runs inside App Clone and updates together with the original. Background work stops when the app is closed.</string>
     <string name="mode_separate_text">Installs a second, independent app. Best for background work and notifications. Apps that check their signature, such as banking or Google sign-in, may refuse to work.</string>

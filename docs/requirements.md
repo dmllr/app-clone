@@ -11,6 +11,9 @@ App Clone makes additional copies of installed Android apps.
 3. No third-party apps such as Shizuku if it can be avoided. It can: the system's package installer is enough.
 4. The number of clones is unlimited.
 
+5. While cloning, the user can choose the badge and the name. The badge is the next free number by default, the name is the
+   original's name followed by the badge.
+
 ## Decisions
 
 - **Minimum Android 12.** Each release changes the internals mode A depends on. API 31 to 37 are supported; tests cover
@@ -18,4 +21,6 @@ App Clone makes additional copies of installed Android apps.
 - **Target SDK 34.** See [profile engine](profile-engine.md#target-sdk).
 - **An app drawer entry is a generated app.** Android has no other way into the drawer.
 - **Google Play services are hidden from profiles by default**, because the alternative is a crash in many apps.
+- **A badge holds up to two characters**, and an emoji counts as one. Three are not legible at the size of a launcher icon.
+- **Clones may share a badge.** Package names count on their own, so the badge is free to mean what the user wants.
 - **Not for Google Play.** Mode A uses non-SDK interfaces, and the app needs `QUERY_ALL_PACKAGES`.

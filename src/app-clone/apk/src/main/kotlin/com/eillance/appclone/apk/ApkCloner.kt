@@ -5,7 +5,7 @@ import com.android.apksig.KeyConfig
 import java.io.File
 
 /** Turns the APKs of an installed app into the signed, installable APKs of its clone. */
-class ApkCloner(private val signer: SigningIdentity, private val rasterBadger: RasterIconBadger) {
+class ApkCloner(private val signer: SigningIdentity, private val badgeImages: BadgeImages) {
 
     /** [unpatchedNames] are constants in the app's code that still hold the original's names. */
     class Result(val apks: List<File>, val unpatchedNames: Set<String>)
@@ -19,7 +19,8 @@ class ApkCloner(private val signer: SigningIdentity, private val rasterBadger: R
             if (names.packageName != spec.sourcePackage) {
                 throw ApkFormatException("Expected ${spec.sourcePackage}, found ${names.packageName}")
             }
-            val patcher = ClonePatcher(spec, names, parts, stringsOf(parts), rasterBadger)
+            val patcher = ClonePatcher(spec, names, parts, stringsOf(parts), badgeImages)
+            patcher.addBadge()
             val totalSize = apks.sumOf { it.length() }.coerceAtLeast(1)
             var done = 0L
             val unpatched = LinkedHashSet<String>()

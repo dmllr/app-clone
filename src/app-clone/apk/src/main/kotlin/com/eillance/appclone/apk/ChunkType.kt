@@ -13,4 +13,5 @@ internal object ChunkType {
     const val XML_RESOURCE_MAP = 0x0180
     const val TABLE_PACKAGE = 0x0200
     const val TABLE_TYPE = 0x0201
+    const val TABLE_TYPE_SPEC = 0x0202
 }

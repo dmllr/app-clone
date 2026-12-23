@@ -7,12 +7,3 @@ sealed interface Screen {
 }
 
 enum class Mode { PROFILE, SEPARATE }
-
-/** What the user has chosen for a clone that does not exist yet. */
-data class Draft(
-    val name: String,
-    val number: Int,
-    val color: Int,
-    val mode: Mode = Mode.PROFILE,
-    val hideGoogleServices: Boolean = true,
-)

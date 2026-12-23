@@ -34,9 +34,17 @@ that cannot be replaced are reported to the user after cloning.
 
 ## The badge
 
-An adaptive icon stays adaptive: its foreground becomes a layer list of the original foreground and a vector badge, inside
-the area every launcher mask keeps visible. The monochrome layer gets an outline, because launchers tint it by alpha.
-Other XML icons are wrapped the same way; PNG and WebP icons are repainted in every density.
+An adaptive icon stays adaptive: its foreground becomes a layer list of the original foreground and the badge, inside the
+area every launcher mask keeps visible. The monochrome layer gets an outline, because launchers tint it by alpha; the
+lightness of an emoji becomes alpha there. Other XML icons are wrapped the same way; PNG and WebP icons are repainted in
+every density.
+
+The badge is an image, not a vector: its text can be anything, and emoji exist only as pictures in the system's font. XML
+can refer to an image only by a resource id, so `ResourceTable.addFiles` adds a resource type of its own to the table.
+Existing ids stay as they are.
+
+The manifest carries the badge's text and color as `<meta-data>`, from which App Clone restores a lost record. The number
+in the package name is independent of the badge.
 
 ## Limits
 

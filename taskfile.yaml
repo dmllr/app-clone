@@ -24,7 +24,7 @@ tasks:
     desc: Run the unit tests and lint
     dir: src/app-clone
     cmds:
-      - '{{.GRADLEW}} :apk:test :engine:testDebugUnitTest :engine:lintDebug :app:lintDebug {{.CLI_ARGS}}'
+      - '{{.GRADLEW}} :apk:test :engine:testDebugUnitTest :app:testDebugUnitTest :engine:lintDebug :app:lintDebug {{.CLI_ARGS}}'
 
   install:
     desc: Build and install the debug APK on the connected device (pass -s <serial> after -- to choose one)

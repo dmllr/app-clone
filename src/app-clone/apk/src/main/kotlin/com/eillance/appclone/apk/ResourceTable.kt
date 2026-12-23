@@ -2,9 +2,9 @@ package com.eillance.appclone.apk
 
 import java.nio.ByteBuffer
 
-/** `resources.arsc`: looks values up by id, and renames the package and strings without touching any id. */
-class ResourceTable private constructor(private val headerSize: Int, private val pool: StringPool, private val packages: ByteArray) {
-    private val source: ByteBuffer = packages.littleEndian()
+/** `resources.arsc`: looks values up by id, renames the package and strings, and adds files. Existing ids never change. */
+class ResourceTable private constructor(private val headerSize: Int, private val pool: StringPool, private var packages: ByteArray) {
+    private var source: ByteBuffer = packages.littleEndian()
 
     /** All values of a resource, one per configuration; empty for complex resources and ids of other tables. */
     fun values(id: Int): List<ResValue> {
@@ -35,6 +35,16 @@ class ResourceTable private constructor(private val headerSize: Int, private val
     }
 
     fun replaceStrings(transform: (String) -> String): Boolean = pool.replaceAll(transform)
+
+    /** Adds the resource type [typeName] with the files [paths] to the first package, and returns their ids. */
+    fun addFiles(typeName: String, paths: List<String>): List<Int> {
+        if (packages.size < 8 || source.u16(0) != ChunkType.TABLE_PACKAGE) throw ApkFormatException("The resource table has no package")
+        val end = source.getInt(4)
+        val result = AddedFiles(source, packageAt = 0).add(typeName, paths.associate { it.substringAfterLast('/').substringBefore('.') to pool.add(it) })
+        packages = result.chunk + source.copyRange(end, packages.size)
+        source = packages.littleEndian()
+        return result.ids
+    }
 
     fun toByteArray(): ByteArray {
         val strings = pool.toByteArray()

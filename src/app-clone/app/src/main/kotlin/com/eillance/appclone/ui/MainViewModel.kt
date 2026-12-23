@@ -78,7 +78,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val number = repository.nextNumber(app.packageName)
             val obstacle = withContext(Dispatchers.IO) { repository.obstacle(app.packageName) }
             val mode = if (obstacle == null) Mode.PROFILE else Mode.SEPARATE
-            val draft = Draft("${app.label} $number", number, BadgeColors.forNumber(number), mode)
+            val draft = Draft(app.label, number, BadgeColors.forNumber(number), mode = mode)
             mutableState.update { it.copy(screen = Screen.Create(app, draft)) }
         }
     }
@@ -91,13 +91,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun create() {
         val screen = state.value.screen as? Screen.Create ?: return
         val draft = screen.draft
-        val name = draft.name.trim()
-        val badge = Badge(draft.number.toString(), draft.color)
+        val name = draft.name
         work(name) {
             val clone = when (draft.mode) {
-                Mode.PROFILE -> repository.createProfile(screen.app.packageName, name, badge, draft.hideGoogleServices)
+                Mode.PROFILE -> repository.createProfile(screen.app.packageName, name, draft.badge, draft.hideGoogleServices)
                 Mode.SEPARATE -> {
-                    val (clone, unpatched) = repository.createSeparate(screen.app.packageName, name, badge, ::report)
+                    val (clone, unpatched) = repository.createSeparate(screen.app.packageName, name, draft.badge, ::report)
                     if (unpatched.isNotEmpty()) show(text(R.string.unpatched, unpatched.joinToString()))
                     clone
                 }

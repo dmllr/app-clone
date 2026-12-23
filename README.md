@@ -17,8 +17,8 @@ profile, no limit on the number of clones. Android 12 (API 31) and later.
 | Signature the app sees | The original's | This device's clone key |
 | Best for | Trying things, second accounts, large apps | Notifications, background sync |
 
-Every clone is marked with a numbered, colored badge on its icon. A separate clone has it in its APK, including the
-themed icon.
+Every clone is marked with a colored badge on its icon: a number, or up to two characters or emoji of your choice. A
+separate clone has it in its APK, including the themed icon.
 
 An app drawer lists installed apps only. *Add to app drawer* therefore installs a tiny launcher app per
 profile that does nothing but open it.

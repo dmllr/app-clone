@@ -6,16 +6,28 @@ internal class ClonePatcher(
     private val names: OwnedNames,
     private val parts: List<ApkPart>,
     private val string: (Int) -> String?,
-    private val rasterBadger: RasterIconBadger,
+    private val badgeImages: BadgeImages,
 ) {
     private val identity = CloneIdentity(spec.sourcePackage, spec.targetPackage, spec.tag)
     private val iconIds = parts.flatMapTo(LinkedHashSet()) { iconIds(it.manifest.root) }
     private val shortcutIds = parts.flatMapTo(LinkedHashSet()) { shortcutIds(it.manifest.root) }
 
+    /** Badges the icons of all parts. Goes before [patch], because files are found through the tables as they were. */
+    fun addBadge() {
+        val badge = spec.badge ?: return
+        val badger by lazy { VectorIconBadger(addBadgeFiles(badge)) }
+        for (part in parts) files(part, iconIds).forEach { badgeIcon(part.archive, it, badge) { badger } }
+        parts.first().manifest.root.children("application").forEach { application ->
+            application.containing(
+                metaData(Badge.TEXT_META_DATA, ResValue.string(badge.text)),
+                metaData(Badge.COLOR_META_DATA, ResValue.color(badge.color)),
+            )
+        }
+    }
+
     /** Returns the owned names that stay in the part's code because their replacement would not sort in place. */
     fun patch(part: ApkPart): Set<String> {
         // Files are found through the table, so they go before the strings of the table change.
-        spec.badge?.let { badge -> files(part, iconIds).forEach { badgeIcon(part.archive, it, badge) } }
         files(part, shortcutIds).forEach { renameShortcuts(part.archive, it) }
         ManifestRenamer(identity, names, spec.label, string).rename(part.manifest.root)
         overrideMetaData(part)
@@ -52,15 +64,27 @@ internal class ClonePatcher(
         }
     }
 
-    private fun badgeIcon(archive: ApkArchive, path: String, badge: Badge) {
+    private fun badgeIcon(archive: ApkArchive, path: String, badge: Badge, badger: () -> VectorIconBadger) {
         val bytes = archive.read(path) ?: return
         val badged = if (path.endsWith(".xml")) {
-            VectorIconBadger(badge).badge(XmlDocument.parse(bytes)).toByteArray()
+            badger().badge(XmlDocument.parse(bytes)).toByteArray()
         } else {
-            rasterBadger.badge(bytes, badge)
+            badgeImages.drawOver(bytes, badge)
         }
         badged?.let { archive.replace(path, it) }
     }
+
+    /** Only the base has a resource table that every configuration of the app loads. */
+    private fun addBadgeFiles(badge: Badge): Map<BadgeStyle, Int> {
+        val base = parts.first()
+        val table = base.table ?: throw ApkFormatException("The base APK has no resource table")
+        val paths = BadgeStyle.entries.associateWith { "res/appclone_badge_${it.name.lowercase()}.png" }
+        for ((style, path) in paths) base.archive.replace(path, badgeImages.draw(badge, style))
+        return paths.keys.zip(table.addFiles("appclone_badge", paths.values.toList())).toMap()
+    }
+
+    private fun metaData(name: String, value: ResValue) =
+        XmlElement("meta-data").with(AndroidAttr.NAME to ResValue.string(name), AndroidAttr.VALUE to value)
 
     private fun renameShortcuts(archive: ApkArchive, path: String) {
         val document = XmlDocument.parse(archive.read(path) ?: return)

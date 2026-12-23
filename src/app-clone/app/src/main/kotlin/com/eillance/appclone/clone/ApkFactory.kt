@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import com.eillance.appclone.apk.ApkCloner
 import com.eillance.appclone.apk.ApkFormatException
 import com.eillance.appclone.apk.CloneSpec
-import com.eillance.appclone.icon.BitmapIconBadger
+import com.eillance.appclone.icon.PngBadges
 import java.io.File
 import java.io.IOException
 
@@ -26,7 +26,7 @@ class ApkFactory(private val context: Context) {
         directory.deleteRecursively()
         if (!directory.mkdirs()) throw IOException("Cannot create $directory")
         return try {
-            use(ApkCloner(CloneSigner.identity(), BitmapIconBadger).clone(apks, spec, directory, onProgress))
+            use(ApkCloner(CloneSigner.identity(), PngBadges).clone(apks, spec, directory, onProgress))
         } finally {
             directory.deleteRecursively()
         }

@@ -14,11 +14,18 @@ class ApkClonerTest {
     val folder = TemporaryFolder()
 
     private val source = ProbeFixture.PACKAGE
+    private val badge = Badge("🏠", 0xFF3366CC.toInt())
+
+    /** Stands in for real drawing with the names of what was asked for. */
+    private object NamedImages : BadgeImages {
+        override fun draw(badge: Badge, style: BadgeStyle) = "${badge.text} $style".toByteArray()
+        override fun drawOver(image: ByteArray, badge: Badge): ByteArray? = null
+    }
 
     private fun clone(): Pair<ApkCloner.Result, String> {
         val target = PackageNaming.choose(listOf(ProbeFixture.apk), source, 3)
-        val spec = CloneSpec(source, target, "3", "Probe 3", Badge("3", 0xFF3366CC.toInt()))
-        val cloner = ApkCloner(ProbeFixture.signer) { _, _ -> null }
+        val spec = CloneSpec(source, target, "3", "Probe 3", badge)
+        val cloner = ApkCloner(ProbeFixture.signer, NamedImages)
         return cloner.clone(listOf(ProbeFixture.apk), spec, folder.newFolder()) to target
     }
 
@@ -64,18 +71,26 @@ class ApkClonerTest {
     }
 
     @Test
-    fun `every layer that shows gets a badge`() {
-        val icon = read(clone().first.apks.single()) { archive ->
-            val manifest = XmlDocument.parse(archive.require(ApkArchive.MANIFEST)).root
-            val table = ResourceTable.parse(archive.require(ApkArchive.RESOURCE_TABLE))
-            val id = manifest.children("application").single()[AndroidAttr.ICON]!!.data
-            XmlDocument.parse(archive.require(table.string(id)!!)).root
-        }
-        for (layer in listOf("foreground", "monochrome")) {
+    fun `every layer that shows gets a badge`() = read(clone().first.apks.single()) { archive ->
+        val manifest = XmlDocument.parse(archive.require(ApkArchive.MANIFEST)).root
+        val table = ResourceTable.parse(archive.require(ApkArchive.RESOURCE_TABLE))
+        val id = manifest.children("application").single()[AndroidAttr.ICON]!!.data
+        val icon = XmlDocument.parse(archive.require(table.string(id)!!)).root
+        for ((layer, style) in listOf("foreground" to BadgeStyle.ADAPTIVE, "monochrome" to BadgeStyle.MONOCHROME)) {
             val items = icon.children(layer).single().children("layer-list").single().children("item")
             assertNotNull(items[0][AndroidAttr.DRAWABLE])
-            assertEquals("vector", items[1].children.single().name)
+            val bitmap = items[1].children.single()
+            assertEquals("bitmap", bitmap.name)
+            assertEquals("🏠 $style", String(archive.require(table.string(bitmap[AndroidAttr.SRC]!!.data)!!)))
         }
         assertNotNull(icon.children("background").single()[AndroidAttr.DRAWABLE])
+    }
+
+    @Test
+    fun `the clone carries its badge, to be recognized without a record`() = read(clone().first.apks.single()) { archive ->
+        val application = XmlDocument.parse(archive.require(ApkArchive.MANIFEST)).root.children("application").single()
+        val metaData = application.children("meta-data").associate { it.string(AndroidAttr.NAME) to it[AndroidAttr.VALUE] }
+        assertEquals(badge.text, metaData[Badge.TEXT_META_DATA]?.string)
+        assertEquals(badge.color, metaData[Badge.COLOR_META_DATA]?.data)
     }
 }

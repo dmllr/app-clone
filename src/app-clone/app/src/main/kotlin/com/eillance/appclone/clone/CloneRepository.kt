@@ -40,11 +40,18 @@ class CloneRepository(private val context: Context) {
         (inProfiles + installed).sortedBy { it.createdAt }
     }
 
-    /** Numbers count from 2, because the original is the first copy. */
+    /** Proposes a badge. Numbers count from 2, because the original is the first copy, and repeat when all that fit are taken. */
     suspend fun nextNumber(packageName: String): Int = withContext(Dispatchers.IO) {
         val used = profiles.all().filter { it.packageName == packageName }.map { it.badgeText } +
             separateClones().filter { (clone, _) -> clone.sourcePackage == packageName }.map { (clone, _) -> clone.badgeText }
-        generateSequence(2) { it + 1 }.first { it.toString() !in used }
+        BADGE_NUMBERS.firstOrNull { it.toString() !in used } ?: BADGE_NUMBERS.first
+    }
+
+    /** Clones may share a badge, so their package names count on their own. */
+    private fun freePackageNumber(packageName: String): Int {
+        val taken = (packages.getInstalledPackages(0).map { it.packageName } + separate.all().map { it.packageName })
+            .mapNotNull(PackageNaming::parse).filter { (source, _) -> source == packageName }.mapTo(HashSet()) { (_, number) -> number }
+        return generateSequence(BADGE_NUMBERS.first) { it + 1 }.first { it !in taken }
     }
 
     fun obstacle(packageName: String): ProfileLauncher.Obstacle? = launcher.obstacle(packageName)
@@ -66,7 +73,7 @@ class CloneRepository(private val context: Context) {
         packageName: String, name: String, badge: Badge, onProgress: (Stage, Float) -> Unit,
     ): Pair<Clone, Set<String>> = translating {
         val apks = factory.installedApks(packageName)
-        val target = PackageNaming.choose(apks, packageName, badge.text.toInt())
+        val target = PackageNaming.choose(apks, packageName, freePackageNumber(packageName))
         val clone = SeparateClone(target, packageName, name, badge.text, badge.color, System.currentTimeMillis())
         val unpatched = install(clone, onProgress)
         Clone.Separate(clone, newVersion = null) to unpatched
@@ -79,7 +86,8 @@ class CloneRepository(private val context: Context) {
     }
 
     private suspend fun install(clone: SeparateClone, onProgress: (Stage, Float) -> Unit): Set<String> {
-        val spec = CloneSpec(clone.sourcePackage, clone.packageName, clone.badgeText, clone.name, Badge(clone.badgeText, clone.badgeColor))
+        val (_, number) = checkNotNull(PackageNaming.parse(clone.packageName)) { "${clone.packageName} is not the name of a clone" }
+        val spec = CloneSpec(clone.sourcePackage, clone.packageName, "$number", clone.name, Badge(clone.badgeText, clone.badgeColor))
         onProgress(Stage.PATCHING, 0f)
         return factory.make(factory.installedApks(clone.sourcePackage), spec, { onProgress(Stage.PATCHING, it) }) { result ->
             onProgress(Stage.INSTALLING, 1f)
@@ -168,5 +176,9 @@ class CloneRepository(private val context: Context) {
         packages.getPackageInfo(packageName, 0).let { it.longVersionCode to it.versionName.orEmpty() }
     } catch (_: PackageManager.NameNotFoundException) {
         null
+    }
+
+    private companion object {
+        val BADGE_NUMBERS = 2..99
     }
 }

@@ -33,6 +33,12 @@ internal class StringPool private constructor(
         return changed
     }
 
+    /** Returns the index of the new string. */
+    fun add(value: String): Int {
+        entries += encode(value, utf8)
+        return entries.lastIndex
+    }
+
     fun toByteArray(): ByteArray {
         val data = ByteWriter()
         val offsets = IntArray(entries.size)

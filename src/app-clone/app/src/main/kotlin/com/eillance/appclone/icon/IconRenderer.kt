@@ -7,7 +7,7 @@ import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import com.eillance.appclone.apk.Badge
-import com.eillance.appclone.apk.BadgeGeometry
+import com.eillance.appclone.apk.BadgeStyle
 
 /** Renders app icons as full-bleed adaptive images: 108 units wide, of which launchers show the inner 72. */
 class IconRenderer(private val packages: PackageManager) {
@@ -32,7 +32,7 @@ class IconRenderer(private val packages: PackageManager) {
             canvas.drawColor(Color.WHITE)
             icon.fill(canvas, SIZE / 4)
         }
-        if (badge != null) BadgePainter.paint(canvas, SIZE.toFloat(), badge, BadgeGeometry.ADAPTIVE)
+        if (badge != null) BadgePainter.paint(canvas, SIZE.toFloat(), badge, BadgeStyle.ADAPTIVE)
         return bitmap
     }
 

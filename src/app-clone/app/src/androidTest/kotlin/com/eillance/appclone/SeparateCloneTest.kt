@@ -2,6 +2,9 @@ package com.eillance.appclone
 
 import android.Manifest
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,6 +14,8 @@ import com.eillance.appclone.clone.Clone
 import com.eillance.appclone.clone.CloneRepository
 import com.eillance.appclone.clone.SeparateCloneStore
 import com.eillance.appclone.engine.Profile
+import com.eillance.appclone.icon.IconRenderer
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.isActive
@@ -18,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeNotNull
 import org.junit.Before
@@ -41,9 +47,9 @@ class SeparateCloneTest {
     private fun shell(command: String): String =
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.reader().readText() }
 
-    private fun create(source: String, number: Int, name: String = "Clone $number"): Pair<Clone.Separate, Set<String>> = runBlocking {
+    private fun create(source: String, badge: String, name: String = "Clone $badge"): Pair<Clone.Separate, Set<String>> = runBlocking {
         val started = System.currentTimeMillis()
-        val (clone, unpatched) = repository.createSeparate(source, name, Badge("$number", 0xFF43A047.toInt())) { _, _ -> }
+        val (clone, unpatched) = repository.createSeparate(source, name, Badge(badge, 0xFF43A047.toInt())) { _, _ -> }
         Log.i(TAG, "$source: ${System.currentTimeMillis() - started} ms, still named after the original: $unpatched")
         clone as Clone.Separate to unpatched
     }
@@ -60,7 +66,7 @@ class SeparateCloneTest {
 
     @Test
     fun everyCheckPassesInASeparateClone() {
-        val (clone, unpatched) = create(PROBE, 7)
+        val (clone, unpatched) = create(PROBE, "7")
         val name = clone.clone.packageName
         try {
             assertEquals(emptySet<String>(), unpatched)
@@ -80,7 +86,7 @@ class SeparateCloneTest {
     @Test
     fun theListKeepsACloneThatIsStillBeingInstalled() = runBlocking {
         val refreshing = launch(Dispatchers.IO) { while (isActive) repository.all() }
-        val clone = create(PROBE, 12).first
+        val clone = create(PROBE, "12").first
         refreshing.cancelAndJoin()
         try {
             assertTrue(repository.all().any { it.key == clone.key })
@@ -91,7 +97,7 @@ class SeparateCloneTest {
 
     @Test
     fun aCloneWithoutARecordReturnsToTheList() = runBlocking {
-        val clone = create(PROBE, 13).first
+        val clone = create(PROBE, "🏠").first
         try {
             SeparateCloneStore(context).remove(clone.clone.packageName)
             val found = repository.all().single { it.key == clone.key } as Clone.Separate
@@ -100,6 +106,42 @@ class SeparateCloneTest {
             repository.delete(clone)
         }
     }
+
+    @Test
+    fun clonesMayShareABadge() {
+        val clones = ArrayList<Clone.Separate>()
+        try {
+            repeat(2) { clones += create(PROBE, "W").first }
+            assertEquals(2, clones.map { it.clone.packageName }.distinct().size)
+            assertEquals(listOf("W", "W"), clones.map { it.badge.text })
+        } finally {
+            runBlocking { clones.forEach { repository.delete(it) } }
+        }
+    }
+
+    /** Goes through the system's own resource loading, which is stricter than this app's. */
+    @Test
+    fun theSystemShowsTheBadgeOfAnInstalledClone() {
+        val clone = create(PROBE, "🏠").first
+        try {
+            val icons = IconRenderer(context.packageManager)
+            val expected = icons.render(PROBE, clone.badge)
+            val shown = icons.render(clone.clone.packageName, badge = null)
+            val differing = (0 until IconRenderer.SIZE step 4).sumOf { y ->
+                (0 until IconRenderer.SIZE step 4).count { x -> isDifferent(expected.getPixel(x, y), shown.getPixel(x, y)) }
+            }
+            assertTrue("$differing samples differ", differing < 100)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val icon = context.packageManager.getApplicationIcon(clone.clone.packageName) as AdaptiveIconDrawable
+                assertNotNull(icon.monochrome)
+            }
+        } finally {
+            runBlocking { repository.delete(clone) }
+        }
+    }
+
+    private fun isDifferent(a: Int, b: Int): Boolean =
+        listOf(Color::red, Color::green, Color::blue).any { channel -> abs(channel(a) - channel(b)) > 48 }
 
     @Test
     fun aProfileGetsAnEntryInTheDrawer() {
@@ -129,7 +171,7 @@ class SeparateCloneTest {
         assumeNotNull(source)
         val number = runBlocking { repository.nextNumber(source!!) }
         val label = context.packageManager.run { getApplicationInfo(source!!, 0).loadLabel(this) }
-        runBlocking { repository.open(create(source!!, number, "$label $number").first) }
+        runBlocking { repository.open(create(source!!, "$number", "$label $number").first) }
         Thread.sleep(5_000)
     }
 

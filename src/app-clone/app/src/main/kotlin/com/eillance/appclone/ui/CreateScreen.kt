@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -21,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -39,9 +41,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.eillance.appclone.R
-import com.eillance.appclone.apk.Badge
 import com.eillance.appclone.clone.BadgeColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,7 +60,7 @@ fun CreateScreen(
         bottomBar = {
             Button(
                 onCreate, Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp),
-                enabled = draft.name.isNotBlank() && work == null,
+                enabled = work == null,
             ) { Text(stringResource(R.string.create), Modifier.padding(vertical = 6.dp)) }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -66,13 +70,13 @@ fun CreateScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(screen.app.packageName, Badge(draft.number.toString(), draft.color), 72.dp, icons)
+                AppIcon(screen.app.packageName, draft.badge, 72.dp, icons)
                 OutlinedTextField(
-                    draft.name, onValueChange = { onEdit(draft.copy(name = it)) }, Modifier.weight(1f),
-                    label = { Text(stringResource(R.string.clone_name)) }, singleLine = true,
+                    draft.typedName ?: draft.proposedName, onValueChange = { onEdit(draft.copy(typedName = it)) }, Modifier.weight(1f),
+                    label = { Text(stringResource(R.string.clone_name)) }, placeholder = { Text(draft.proposedName) }, singleLine = true,
                 )
             }
-            ColorChoice(draft.color) { onEdit(draft.copy(color = it)) }
+            BadgeChoice(draft, onEdit)
             Text(stringResource(R.string.mode_title), style = MaterialTheme.typography.titleMedium)
             ModeCard(R.string.kind_profile, R.string.mode_profile_text, draft.mode == Mode.PROFILE, { onEdit(draft.copy(mode = Mode.PROFILE)) }) {
                 if (draft.mode == Mode.PROFILE) GoogleSwitch(draft.hideGoogleServices) { onEdit(draft.copy(hideGoogleServices = it)) }
@@ -84,17 +88,32 @@ fun CreateScreen(
 }
 
 @Composable
+private fun BadgeChoice(draft: Draft, onEdit: (Draft) -> Unit) {
+    val title = stringResource(R.string.badge)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                draft.typedBadge, onValueChange = { onEdit(draft.withBadge(it)) },
+                Modifier.width(72.dp).semantics { contentDescription = title },
+                textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center), singleLine = true,
+                placeholder = { Text(draft.number.toString(), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+            )
+            Text(stringResource(R.string.badge_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        ColorChoice(draft.color) { onEdit(draft.copy(color = it)) }
+    }
+}
+
+@Composable
 private fun ColorChoice(selected: Int, onSelect: (Int) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.badge_color), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (color in BadgeColors.all) {
-                Box(
-                    Modifier.size(38.dp).clip(CircleShape).background(Color(color)).clickable { onSelect(color) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (color == selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = Color.White)
-                }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (color in BadgeColors.all) {
+            Box(
+                Modifier.size(38.dp).clip(CircleShape).background(Color(color)).clickable { onSelect(color) },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (color == selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = Color.White)
             }
         }
     }

@@ -3,16 +3,14 @@ package com.eillance.appclone.clone
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.graphics.drawable.AdaptiveIconDrawable
-import com.eillance.appclone.apk.BadgeGeometry
+import android.os.Bundle
+import com.eillance.appclone.apk.Badge
 import com.eillance.appclone.apk.PackageNaming
-import com.eillance.appclone.icon.IconRenderer
 
 /** Finds installed clones that have no record, and restores the record from what the clones themselves tell. */
 class LostClones(context: Context) {
     private val packages = context.packageManager
     private val ownPackage = context.packageName
-    private val icons = IconRenderer(packages)
 
     fun find(known: Set<String>): List<SeparateClone> = packages.getInstalledPackages(0)
         .filter { it.packageName !in known && isInstalledByThisApp(it.packageName) }
@@ -23,12 +21,13 @@ class LostClones(context: Context) {
         val (source, number) = PackageNaming.parse(info.packageName) ?: return null
         val certificate = CloneSigner.identity().certificate.encoded
         if (!packages.hasSigningCertificate(info.packageName, certificate, PackageManager.CERT_INPUT_RAW_X509)) return null
+        val metaData = packages.getApplicationInfo(info.packageName, PackageManager.GET_META_DATA).metaData ?: Bundle.EMPTY
         return SeparateClone(
             packageName = info.packageName,
             sourcePackage = source,
             name = info.applicationInfo?.loadLabel(packages)?.toString() ?: info.packageName,
-            badgeText = number.toString(),
-            badgeColor = badgeColor(info.packageName) ?: BadgeColors.forNumber(number),
+            badgeText = metaData.getString(Badge.TEXT_META_DATA) ?: number.toString(),
+            badgeColor = metaData.getInt(Badge.COLOR_META_DATA, BadgeColors.forNumber(number)),
             createdAt = info.firstInstallTime,
         )
     }
@@ -37,14 +36,5 @@ class LostClones(context: Context) {
         packages.getInstallSourceInfo(packageName).installingPackageName == ownPackage
     } catch (_: PackageManager.NameNotFoundException) {
         false
-    }
-
-    /** Reads the color where the badge has no digit. Only adaptive icons have it at a fixed place. */
-    private fun badgeColor(packageName: String): Int? {
-        if (packages.getApplicationIcon(packageName) !is AdaptiveIconDrawable) return null
-        val badge = BadgeGeometry.ADAPTIVE
-        val scale = IconRenderer.SIZE.toFloat() / BadgeGeometry.CANVAS
-        val x = (badge.centerX - badge.radius * 0.85f) * scale
-        return icons.render(packageName, badge = null).getPixel(x.toInt(), (badge.centerY * scale).toInt())
     }
 }
