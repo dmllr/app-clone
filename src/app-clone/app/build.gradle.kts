@@ -1,9 +1,15 @@
+import com.android.build.api.artifact.SingleArtifact
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val repositoryRoot: Directory = layout.settingsDirectory.dir("../..")
+val releaseKeystore: ReleaseKeystore? =
+    providers.fileContents(repositoryRoot.file(ReleaseKeystore.CONFIG)).asText.orNull
+        ?.let { ReleaseKeystore.parse(it, repositoryRoot.asFile) }
 
 android {
     namespace = "com.eillance.appclone"
@@ -13,6 +19,18 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    // The instrumented tests can check the variant that ships: -Pappclone.testBuildType=release.
+    testBuildType = providers.gradleProperty("appclone.testBuildType").getOrElse("debug")
+    // Without a key the release variant stays unsigned. A debug signature would install, but could never be updated.
+    releaseKeystore?.let { keystore ->
+        signingConfigs.create("release") {
+            storeFile = keystore.storeFile
+            storePassword = keystore.storePassword
+            keyAlias = keystore.keyAlias
+            keyPassword = keystore.keyPassword
+        }
+        buildTypes.named("release") { signingConfig = signingConfigs.getByName("release") }
     }
     buildFeatures.compose = true
     compileOptions {
@@ -58,6 +76,14 @@ androidComponents {
         variant.outputs.forEach { output ->
             output.versionCode = appVersion.map { it.versionCode }
             output.versionName = appVersion.map { it.name }
+        }
+        if (variant.name == "release") {
+            tasks.register<CollectRelease>("collectRelease") {
+                apkDirectory = variant.artifacts.get(SingleArtifact.APK)
+                signed = releaseKeystore != null
+                versionName = appVersion.map { it.name }
+                releaseDirectory = layout.buildDirectory.dir("release")
+            }
         }
         variant.sources.assets?.addGeneratedSourceDirectory(launcherTemplate, LauncherTemplateTask::assets)
     }

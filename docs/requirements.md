@@ -35,4 +35,8 @@ App Clone makes additional copies of installed Android apps.
   says what *Scan app* sends to Google, and never advises to turn Play Protect off.
 - **Quoted warnings use Google's own translations**, taken from the resources of the Play Store and Settings apps, so that
   users find the words on their screen. Latin American Spanish differs there and has its own variants.
-- **Not for Google Play.** Mode A uses non-SDK interfaces, and the app needs `QUERY_ALL_PACKAGES`.
+- **Not for Google Play, but released on GitHub.** Play requires target SDK 36 and allows `REQUEST_INSTALL_PACKAGES` only to
+  other kinds of apps, so separate clones and app drawer entries would have to go. Mode A uses non-SDK interfaces, and the app
+  needs `QUERY_ALL_PACKAGES`.
+- **A release is signed with its own key or not at all.** Falling back to the debug key would make a release that can never
+  be updated.

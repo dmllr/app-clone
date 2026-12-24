@@ -20,6 +20,15 @@ tasks:
     cmds:
       - '{{.GRADLEW}} :app:assembleDebug {{.CLI_ARGS}}'
 
+  release:
+    desc: Build the signed APK of a release (raises BUILD and RELEASE in VERSION; needs keystore.config, see README.md)
+    dir: src/app-clone
+    preconditions:
+      - sh: test -f ../../keystore.config
+        msg: 'keystore.config is missing at the repository root; README.md explains how to make a release key'
+    cmds:
+      - '{{.GRADLEW}} :app:assembleRelease :app:collectRelease {{.CLI_ARGS}}'
+
   check:
     desc: Run the unit tests and lint
     dir: src/app-clone

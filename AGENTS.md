@@ -11,6 +11,7 @@ instead of guessing.
 ```
 ├── README.md
 ├── AGENTS.md
+├── CHANGELOG.md                  texts of the GitHub releases
 ├── VERSION                       raised by packaging builds; commit it with the change it was built for
 ├── taskfile.yaml                 Task (go-task) entry points for build, test and install
 ├── .gitignore, .gitattributes, .editorconfig

@@ -38,8 +38,10 @@ Details and reasons: [profile engine](docs/profile-engine.md), [separate clones]
 
 ## Installing
 
-`task build` makes `src/app-clone/app/build/outputs/apk/debug/app-debug.apk`; `task install` puts it on the connected
-device.
+Download the `.apk` of the latest [release](https://github.com/dmllr/app-clone/releases) and open it. Android asks to allow
+the browser to install apps. A later release installs over it and keeps the clones.
+
+App Clone is not on Google Play, whose rules do not allow what it does. The releases on GitHub are the only ones.
 
 - For the first separate clone, or the first app drawer entry, Android asks to allow App Clone to install apps.
 - **App scan recommended.** Play Protect has never seen a freshly made clone and offers to scan it. It has not found
@@ -67,6 +69,7 @@ Requirements: Android Studio (its JDK), Android SDK 37 and [go-task](https://tas
 ```
 task check          unit tests and lint
 task test:device    instrumented tests on the connected devices, with the probe app
+task install        build the debug APK and put it on the connected device
 task --list         everything else
 ```
 
@@ -85,6 +88,39 @@ Every build that packages the app raises `BUILD` first; a release build, or one 
 | `launcher` | Template of the app drawer entries |
 | `build-logic` | Version of the app; an included build |
 | `probe` | Test app that checks 28 platform features from the inside; never shipped |
+
+### Making a release
+
+Releases are signed with a key of their own. Android accepts an update only with the same key, so keep the keystore and its
+password backed up: without them, users have to uninstall App Clone and lose their profiles. For the same reason a release
+does not install over a debug build.
+
+Once, make the key outside the repository; `keytool` is part of the JDK and asks for a password:
+
+```
+keytool -genkeypair -keystore app-clone.jks -alias app-clone -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=App Clone"
+```
+
+and describe it in `keystore.config` at the repository root, which git ignores. Both passwords are the one you chose:
+
+```properties
+# With forward slashes; a relative path counts from the repository root
+storeFile=C:/path/to/app-clone.jks
+storePassword=...
+keyAlias=app-clone
+keyPassword=...
+```
+
+Then, for each release:
+
+1. Describe it in `CHANGELOG.md`.
+2. `task release` raises the version and puts `app-clone-<version>.apk` and its checksum in
+   `src/app-clone/app/build/release/`. Without a key it fails.
+3. Commit `VERSION` and `CHANGELOG.md`, tag the commit `v<version>` and push both.
+4. Make a release from the tag on GitHub, with the section of the changelog as its text and both files attached.
+
+To test the variant that ships, install the probe app and run the instrumented tests with
+`-Pappclone.testBuildType=release`, on an emulator without a debug build of App Clone.
 
 Dependencies: Jetpack Compose with Material 3, `apksig` (signs APKs) and `zipflinger` (copies APK entries without
 recompressing them), both Google's and part of its build tools, and
