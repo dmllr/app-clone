@@ -11,12 +11,14 @@ instead of guessing.
 ```
 ├── README.md
 ├── AGENTS.md
+├── VERSION                       raised by packaging builds; commit it with the change it was built for
 ├── taskfile.yaml                 Task (go-task) entry points for build, test and install
 ├── .gitignore, .gitattributes, .editorconfig
 ├── docs/                         requirements.md, profile-engine.md, separate-clones.md
 └── src/
     ├── assets/                   sources of the app icon (src/assets/README.md)
     └── app-clone/                Gradle build root: wrapper, gradle/ (version catalog)
+        ├── build-logic/          included build: version file and its increments
         ├── app/                  UI (Compose), clone management, signing, installation, launcher entries
         ├── engine/               runs apps in profiles: guest boot, system service proxies, slots
         ├── apk/                  patches and signs APKs: plain JVM code without Android dependencies

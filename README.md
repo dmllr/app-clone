@@ -70,6 +70,11 @@ task test:device    instrumented tests on the connected devices, with the probe 
 task --list         everything else
 ```
 
+The version lives in `VERSION`: the version name is `MAJOR.MINOR.REVISION.BUILD`, Android's `versionCode` is `RELEASE`.
+Every build that packages the app raises `BUILD` first; a release build, or one of the aggregates `assemble`, `bundle` and
+`build`, raises `RELEASE` too. Tests, checks and the other modules leave the file alone, and so do CI (`CI=true`) and
+`-Pappclone.noVersionBump=true`. Commit the file with the change it was built for.
+
 `src/app-clone/` is the Gradle build:
 
 | Module | Purpose |
@@ -78,6 +83,7 @@ task --list         everything else
 | `engine` | Runs apps in profiles |
 | `apk` | Patches and signs APKs; plain JVM code, tested without a device |
 | `launcher` | Template of the app drawer entries |
+| `build-logic` | Version of the app; an included build |
 | `probe` | Test app that checks 28 platform features from the inside; never shipped |
 
 Dependencies: Jetpack Compose with Material 3, `apksig` (signs APKs) and `zipflinger` (copies APK entries without
