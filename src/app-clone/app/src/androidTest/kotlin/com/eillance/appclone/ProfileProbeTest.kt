@@ -130,8 +130,27 @@ class ProfileProbeTest {
         assertEquals(List(reports.size) { "ja ja" }, reports)
     }
 
+    /** The system moves its bars only some time after the screen has turned, and the start may bring the only configuration. */
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    fun aProfileThatStartsWhileTheScreenTurnsKnowsItsSize() = withRotation { turn ->
+        val clone = create(909).also(::keepIdle)
+        val report = probeFile(clone, "size.txt")
+        turn(0)
+        val reports = (1..10).map { round ->
+            Thread.sleep(1_000)
+            report.delete()
+            turn(round % 2)
+            Thread.sleep(round / 2 * 60L)
+            runBlocking { repository.open(clone) }
+            await(report, clone)
+            runBlocking { repository.stop(clone.profile) }
+            report.readText()
+        }
+        assertEquals(emptyList<String>(), reports.filterNot { it.startsWith("OK") })
+    }
+
     private fun withRotation(block: (turn: (Int) -> Unit) -> Unit) {
-        fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.reader().readText().trim() }
         val before = listOf("user_rotation", "accelerometer_rotation").associateWith { shell("settings get system $it") }
         try {
             block { assertTrue(automation.setRotation(it)) }
@@ -139,6 +158,9 @@ class ProfileProbeTest {
             before.forEach { (name, value) -> shell("settings put system $name $value") }
         }
     }
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.reader().readText().trim() }
 
     private fun withHostLanguage(locales: LocaleList, block: (LocaleManager) -> Unit) {
         val manager = context.getSystemService(LocaleManager::class.java)
@@ -158,6 +180,17 @@ class ProfileProbeTest {
     }
 
     @Test
+    fun theBackKeyArrivesTheWayTheGuestExpects() {
+        val clone = create(908).also { mark(it, "back") }
+        runBlocking { repository.open(clone) }
+        await(probeFile(clone, "waiting-for-back.txt"), clone)
+        shell("input keyevent KEYCODE_BACK")
+        val report = probeFile(clone, "back.txt")
+        await(report, clone)
+        assertTrue(report.readText(), report.readText().startsWith("OK"))
+    }
+
+    @Test
     fun moreProfilesThanSlotsTakeTurns() {
         val clones = (1..StubNames.SLOT_COUNT + 1).map { create(910 + it).also(::keepIdle) }
         clones.forEach(::start)
@@ -169,8 +202,11 @@ class ProfileProbeTest {
     }
 
     /** The checks open activities, and with many probes at once one covers the other before it has a process. */
-    private fun keepIdle(clone: Clone.InProfile) {
-        val marker = probeFile(clone, "idle")
+    private fun keepIdle(clone: Clone.InProfile) = mark(clone, "idle")
+
+    /** Leaves a file that the probe looks for when it starts. */
+    private fun mark(clone: Clone.InProfile, name: String) {
+        val marker = probeFile(clone, name)
         assertTrue(marker.parentFile!!.mkdirs() && marker.createNewFile())
     }
 

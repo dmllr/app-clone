@@ -10,7 +10,8 @@ android {
     defaultConfig {
         applicationId = "com.eillance.appclone.probe"
         minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.compileSdk.get().toInt()
+        // An older target shows whether a profile keeps the rules its guest was made for.
+        targetSdk = providers.gradleProperty("appclone.probeTargetSdk").orElse(libs.versions.android.compileSdk).get().toInt()
         versionCode = 1
         versionName = "1.0"
     }

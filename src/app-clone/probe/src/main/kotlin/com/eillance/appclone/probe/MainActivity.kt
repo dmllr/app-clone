@@ -47,7 +47,7 @@ import kotlin.concurrent.thread
 
 /**
  * Runs every check once per start, and shows and logs one `name=OK|FAIL detail` line for each. If a file named `idle` is in its
- * external directory, it only reports its languages.
+ * external directory, it only reports its languages and size; if one named `back` is there, it opens [WindowActivity] and leaves it open.
  */
 class MainActivity : Activity() {
     private lateinit var output: TextView
@@ -66,20 +66,23 @@ class MainActivity : Activity() {
         if (!isWaiting) {
             Signals.send("recreated", resources.configuration.orientation.toString())
             Signals.send("recreated-language", language)
+            output.post { Signals.send("recreated-size", ScreenSize.verdict(this)) }
         }
-        if (idle.exists()) output.postDelayed(::reportLanguages, 700)
+        if (idle.exists()) {
+            output.postDelayed(::reportLanguages, 700)
+            output.postDelayed(::reportSize, 2_500)
+        }
+        if (back.exists() && back.delete()) startActivity(Intent(this, WindowActivity::class.java).putExtra(WindowActivity.STAY, true))
     }
 
     /** Tells the languages of the activity and of the process, once the activity has settled. */
     private fun reportLanguages() = report("languages.txt", "${languageOf(resources.configuration)} ${Locale.getDefault().language}")
 
-    private val idle get() = File(getExternalFilesDir(null), "idle")
+    /** Later than the languages: after a turn, the system takes more than a second to put its bars in place. */
+    private fun reportSize() = report("size.txt", ScreenSize.verdict(this))
 
-    /** Gives the file its name only when it is complete, for the instrumented tests that wait for it. */
-    private fun report(name: String, text: String) {
-        val file = File(getExternalFilesDir(null), "$name.tmp").apply { writeText(text) }
-        file.renameTo(File(file.parentFile, name))
-    }
+    private val idle get() = File(getExternalFilesDir(null), "idle")
+    private val back get() = File(getExternalFilesDir(null), "back")
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -213,6 +216,21 @@ class MainActivity : Activity() {
             runOnUiThread { startActivity(Intent(this, TopActivity::class.java)) }
             "${Signals.await("top")} ${Signals.await("top")}".also { require(it == "create new") { it } }
         }
+        check("edge-to-edge") {
+            runOnUiThread { startActivity(Intent(this, WindowActivity::class.java)) }
+            val (top, statusBar) = Signals.await("window").split(' ').map(String::toInt)
+            val isEnforced = Build.VERSION.SDK_INT >= 35 && applicationInfo.targetSdkVersion >= 35
+            require(statusBar > 0) { "no status bar" }
+            require(top == if (isEnforced) 0 else statusBar) { "content at $top, status bar $statusBar, enforced=$isEnforced" }
+            "content at $top"
+        }
+        check("screen-size") { ScreenSize.verdict(this).also { require(it.startsWith("OK")) { it } } }
+        check("format-rules") {
+            val isStrict = Build.VERSION.SDK_INT >= 35 && applicationInfo.targetSdkVersion >= 35
+            val refused = runCatching { String.format("%0\$s", "x") }.isFailure
+            require(refused == isStrict) { "refused=$refused strict=$isStrict" }
+            "strict=$isStrict"
+        }
         check("settings-provider") {
             android.provider.Settings.Global.getString(contentResolver, android.provider.Settings.Global.DEVICE_NAME) ?: "unset"
         }
@@ -238,6 +256,7 @@ class MainActivity : Activity() {
             val expected = chosenLanguage ?: language
             Signals.await("recreated-language").also { require(it == expected) { "$it instead of $expected" } }
         }
+        check("screen-size-after-rotation") { Signals.await("recreated-size").also { require(it.startsWith("OK")) { it } } }
         check("permissions") {
             val state = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
             "notifications=$state"

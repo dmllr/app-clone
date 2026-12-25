@@ -82,10 +82,12 @@ object GuestRuntime {
         val packageInfo = packageInfo(profile.packageName)
         val appInfo = ApplicationInfo(packageInfo.applicationInfo).also { isolate(it, profile) }
         val loadedApk = loadedApk(appInfo)
+        val languages = GuestLanguages(host, profile.id)
         val booted = Guest(
             profile, slot, host, packageInfo, appInfo, loadedApk,
             ProfileStore(host).externalDir(profile.id)?.apply { mkdirs() },
-            GuestLanguages(host, profile.id),
+            languages,
+            GuestConfiguration(languages, GuestScreen(host, appInfo.targetSdkVersion)),
             StubPlan.of(host, profile.packageName),
         )
         packageInfo.activities?.forEach { it.applicationInfo = appInfo }
@@ -95,7 +97,7 @@ object GuestRuntime {
         guest = booted
         FrameworkCaches.clear()
         bindProcess(booted)
-        CompatChanges.relax(appInfo.targetSdkVersion)
+        CompatChanges.follow(appInfo.targetSdkVersion)
         startApplication(booted)
         Log.i(TAG, "Slot $slot runs ${profile.packageName} for profile ${profile.id}")
     }
@@ -144,12 +146,12 @@ object GuestRuntime {
         instrumentation.write("mThread", activityThread)
         activityThread.write("mInstrumentation", instrumentation)
 
-        guest.languages.start()
+        guest.configuration.start()
         clearNetworkRules()
         val application = makeApplication(guest.loadedApk)
         guest.application = application
         activityThread.write("mInitialApplication", application)
-        guest.languages.adopt(application)
+        guest.configuration.adopt(application)
         applyNetworkRules()
         installProviders(guest)
         GuestReceivers.start(guest)

@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = "com.eillance.appclone"
         minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
+        targetSdk = providers.gradleProperty("appclone.targetSdk").orElse(libs.versions.android.targetSdk).get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // The instrumented tests can check the variant that ships: -Pappclone.testBuildType=release.

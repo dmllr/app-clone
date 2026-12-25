@@ -26,6 +26,7 @@ class Guest internal constructor(
     internal val loadedApk: Any,
     val externalDir: File?,
     internal val languages: GuestLanguages,
+    internal val configuration: GuestConfiguration,
     private val plan: StubPlan,
 ) {
     val packageName: String get() = profile.packageName

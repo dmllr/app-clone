@@ -13,13 +13,13 @@ import com.eillance.appclone.engine.reflect.write
 /**
  * Sees the system's activity transactions before the framework does. A launch of a stub becomes a launch of the guest's
  * activity: the framework then creates it from the guest's `LoadedApk` with nothing left of the stub but its token.
- * Configurations get the guest's own languages.
+ * Configurations become those of the guest.
  */
 internal class LaunchInterceptor private constructor(private val executeTransaction: Int) : Handler.Callback {
 
     override fun handleMessage(message: Message): Boolean {
         if (message.what == executeTransaction) message.obj?.let(::rewrite)
-        GuestRuntime.guest?.languages?.keep()
+        GuestRuntime.guest?.configuration?.keep()
         return false
     }
 
@@ -29,7 +29,7 @@ internal class LaunchInterceptor private constructor(private val executeTransact
                 "LaunchActivityItem" -> rewriteLaunch(item, transaction)
                 "NewIntentItem" -> rewriteNewIntents(item)
             }
-            GuestRuntime.guest?.languages?.let { configurations(item).forEach(it::translate) }
+            GuestRuntime.guest?.configuration?.let { configurations(item).forEach(it::translate) }
         }
     }
 

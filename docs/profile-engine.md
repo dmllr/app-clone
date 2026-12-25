@@ -50,7 +50,7 @@ Since Android 13 an app can set its own language. The system would file a guest'
 Clone and all other profiles with it. `GuestLanguages` keeps the choice in the profile and puts it at the head of the
 languages in every configuration that reaches the process. Those arrive in three ways: in the activity manager's
 transactions (`LaunchInterceptor`), and through two callbacks by which a window updates the process and its activity. Which
-one comes first changes from start to start, so all three are translated.
+one comes first changes from start to start, so `GuestConfiguration` translates all three.
 
 ### Refused calls
 
@@ -61,13 +61,31 @@ log then has a line like `passed component (...) owned by UID`.
 
 ## Target SDK
 
-Android applies its rules by the host's target SDK to all guests. 34 is a compromise:
+Android applies its rules by the host's target SDK to all guests. The host's is 34: Play Protect blocks apps with an old
+target (30 was refused), and a higher one brings more rules that the engine cannot lift.
 
-- Play Protect blocks apps with an old target; 30 was refused.
-- From 35 on, windows are drawn edge to edge, which breaks guests that are not made for it.
+The engine gives a guest the rules of its own target where they take effect in the guest's process:
 
-Where 34 is stricter than what an older guest expects, the engine adapts: receivers without an export flag, pending
-intents without a mutability flag (`CompatChanges`), foreground services without a type, and the notification permission.
+| Rule | Since | Where |
+|---|---|---|
+| Windows are drawn edge to edge | 35, without a way out from 36 | `CompatChanges` |
+| Width, line height and fonts of text; strict formats and other changes of the Java library | 35, 36 | `CompatChanges` |
+| Pending intents need a mutability flag | 31 | `CompatChanges` |
+| The size of the screen includes the system bars | 35 | `GuestScreen` |
+| The back key no longer calls `onBackPressed` | 36 | Android reads the guest's own `ApplicationInfo` |
+
+The system server decides the size of the screen, so `GuestScreen` corrects it in every configuration: it starts from the
+bounds of the window, which do not depend on a target, and takes the bars off for a guest below 35.
+
+Where the host's target is stricter than an older guest expects, the engine also adapts receivers without an export flag,
+foreground services without a type, and the notification permission.
+
+### Trying another target
+
+`-Pappclone.targetSdk=36` builds the host with another target, and `-Pappclone.probeTargetSdk=34` the probe app like an older
+guest. The profile tests pass on Android 17 with the host at 34 and 36 and the probe at 34 and 37. Rules that the system
+server applies to a host from 35 or 36 on are not adapted, and the tests do not cover them: time limits of foreground
+services, foreground services after a reboot, audio focus in the background, and orientation on large screens.
 
 ## Limits
 
