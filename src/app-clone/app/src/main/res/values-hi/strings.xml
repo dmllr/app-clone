@@ -40,6 +40,7 @@
     <string name="add_home">होम स्क्रीन पर जोड़ें</string>
     <string name="add_drawer">ऐप्लिकेशन ड्रॉअर में जोड़ें</string>
     <string name="add_drawer_text">इस प्रोफ़ाइल को खोलने वाला एक बहुत छोटा ऐप्लिकेशन इंस्टॉल करता है</string>
+    <string name="unavailable_play">Google Play वाले वर्शन में नहीं है: Play, App Clone को ऐप्लिकेशन इंस्टॉल करने की अनुमति नहीं देता.</string>
     <string name="edit_look">नाम और बैज बदलें</string>
     <string name="edit_look_separate">क्लोन फिर से बनाकर इंस्टॉल किया जाएगा. उसका डेटा बना रहेगा.</string>
     <string name="stop">रोकें</string>
@@ -54,6 +55,7 @@
     <string name="error_obstacle_32">%1$s में सिर्फ़ 32-बिट कोड है. इसे अलग ऐप्लिकेशन के तौर पर क्लोन करें.</string>
     <string name="error_obstacle_missing">मूल ऐप्लिकेशन अब इंस्टॉल नहीं है.</string>
     <string name="error_obstacle_launcher">इस ऐप्लिकेशन में खोलने के लिए कोई स्क्रीन नहीं है.</string>
+    <string name="error_obstacle_refuses">%1$s दूसरे ऐप्लिकेशन के अंदर चलने की अनुमति नहीं देता, इसलिए इसे क्लोन नहीं किया जा सकता.</string>
     <string name="error_format">इस ऐप्लिकेशन को क्लोन नहीं किया जा सकता: %1$s</string>
     <string name="error_storage">जगह कम है या ऐप्लिकेशन को पढ़ा नहीं जा सका: %1$s</string>
     <string name="error_install">Android ने इंस्टॉल करने से मना कर दिया: %1$s</string>

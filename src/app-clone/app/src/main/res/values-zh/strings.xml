@@ -40,6 +40,7 @@
     <string name="add_home">添加到主屏幕</string>
     <string name="add_drawer">添加到应用列表</string>
     <string name="add_drawer_text">安装一个用于打开此分身的微型应用</string>
+    <string name="unavailable_play">Google Play 版本不提供此功能：Google Play 不允许 App Clone 安装应用。</string>
     <string name="edit_look">修改名称和角标</string>
     <string name="edit_look_separate">分身将重新制作并安装，数据会保留。</string>
     <string name="stop">停止</string>
@@ -54,6 +55,7 @@
     <string name="error_obstacle_32">%1$s 仅包含 32 位代码，请以独立应用的方式创建分身。</string>
     <string name="error_obstacle_missing">原应用已被卸载。</string>
     <string name="error_obstacle_launcher">此应用没有可打开的界面。</string>
+    <string name="error_obstacle_refuses">%1$s 不允许在其他应用中运行，无法创建分身。</string>
     <string name="error_format">无法为此应用创建分身：%1$s</string>
     <string name="error_storage">存储空间不足，或无法读取该应用：%1$s</string>
     <string name="error_install">Android 拒绝了安装：%1$s</string>

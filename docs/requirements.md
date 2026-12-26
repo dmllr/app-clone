@@ -40,5 +40,11 @@ App Clone makes additional copies of installed Android apps.
   may still refuse it: mode A uses non-SDK interfaces, and the app needs `QUERY_ALL_PACKAGES`.
 - **The Play build is an app of its own**, `com.eillance.appclone.play`. Both can be installed side by side, and Play never
   replaces the full build with the reduced one. Profiles cannot move between them.
+- **The Play build shows what it cannot do.** Separate apps and app drawer entries are visible there, disabled, with the reason.
+  It does not link to the build from GitHub: Google Play treats a link to an APK as an external content link, which needs an
+  enrollment, works for users in the US only and costs a fee per installation.
+- **The Play build never loads an app that declares `REQUIRE_SECURE_ENV`**, as Google Play demands of apps that run others. It
+  checks when a profile is made and whenever something starts one, because an update can bring the declaration. The refusal
+  does not mention the build from GitHub, which ignores the declaration: Play forbids to help around it.
 - **A release is signed with its own key or not at all.** Falling back to the debug key would make a release that can never
   be updated.

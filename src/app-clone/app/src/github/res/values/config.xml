@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A rule of Google Play, which does not distribute this build. -->
+    <bool name="honors_require_secure_env">false</bool>
+</resources>

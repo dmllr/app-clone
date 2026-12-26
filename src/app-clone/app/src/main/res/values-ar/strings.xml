@@ -40,6 +40,7 @@
     <string name="add_home">إضافة إلى الشاشة الرئيسية</string>
     <string name="add_drawer">إضافة إلى درج التطبيقات</string>
     <string name="add_drawer_text">يثبّت تطبيقًا صغيرًا جدًا يفتح هذا الملف الشخصي</string>
+    <string name="unavailable_play">غير متوفر في إصدار Google Play: لا يسمح Play لتطبيق App Clone بتثبيت التطبيقات.</string>
     <string name="edit_look">تعديل الاسم والشارة</string>
     <string name="edit_look_separate">سيُعاد إنشاء النسخة وتثبيتها مع الاحتفاظ ببياناتها.</string>
     <string name="stop">إيقاف</string>
@@ -54,6 +55,7 @@
     <string name="error_obstacle_32">يحتوي %1$s على رمز 32 بت فقط. انسخه كتطبيق مستقل.</string>
     <string name="error_obstacle_missing">لم يعد التطبيق الأصلي مثبّتًا.</string>
     <string name="error_obstacle_launcher">لا يحتوي هذا التطبيق على شاشة يمكن فتحها.</string>
+    <string name="error_obstacle_refuses">لا يسمح %1$s بتشغيله داخل تطبيقات أخرى، لذا لا يمكن نسخه.</string>
     <string name="error_format">لا يمكن نسخ هذا التطبيق: %1$s</string>
     <string name="error_storage">لا توجد مساحة كافية أو تعذّرت قراءة التطبيق: %1$s</string>
     <string name="error_install">رفض Android التثبيت: %1$s</string>

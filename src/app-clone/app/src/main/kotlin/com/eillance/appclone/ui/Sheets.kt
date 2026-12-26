@@ -128,7 +128,8 @@ fun ReadySheet(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
 @Composable
 private fun LaunchEntryActions(clone: Clone.InProfile, model: MainViewModel, act: (() -> Unit) -> Unit) {
     Action(R.drawable.ic_home, stringResource(R.string.add_home)) { act { model.addToHome(clone) } }
-    if (BuildConfig.INSTALLS_APPS) {
-        Action(R.drawable.ic_drawer, stringResource(R.string.add_drawer), stringResource(R.string.add_drawer_text)) { act { model.addToDrawer(clone) } }
+    val detail = if (BuildConfig.INSTALLS_APPS) R.string.add_drawer_text else R.string.unavailable_play
+    Action(R.drawable.ic_drawer, stringResource(R.string.add_drawer), stringResource(detail), enabled = BuildConfig.INSTALLS_APPS) {
+        act { model.addToDrawer(clone) }
     }
 }

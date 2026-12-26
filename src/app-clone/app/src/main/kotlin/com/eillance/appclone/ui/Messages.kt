@@ -13,6 +13,7 @@ fun ProfileLauncher.Obstacle.message(context: Context, name: String): String = w
     ProfileLauncher.Obstacle.NOT_INSTALLED -> context.getString(R.string.error_obstacle_missing)
     ProfileLauncher.Obstacle.NO_LAUNCHER_ACTIVITY -> context.getString(R.string.error_obstacle_launcher)
     ProfileLauncher.Obstacle.ONLY_32_BIT -> context.getString(R.string.error_obstacle_32, name.isolated())
+    ProfileLauncher.Obstacle.REFUSES_CONTAINERS -> context.getString(R.string.error_obstacle_refuses, name.isolated())
 }
 
 fun CloneException.message(context: Context, name: String): String = when (this) {

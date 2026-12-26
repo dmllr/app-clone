@@ -20,9 +20,10 @@ class ProfileLauncher(private val context: Context) {
     private val packages = context.packageManager
     private val slots = SlotAllocator(context)
     private val store = ProfileStore(context)
+    private val consent = ContainerConsent(context)
 
     /** Why an app cannot run as a profile. */
-    enum class Obstacle { NOT_INSTALLED, NO_LAUNCHER_ACTIVITY, ONLY_32_BIT }
+    enum class Obstacle { NOT_INSTALLED, NO_LAUNCHER_ACTIVITY, ONLY_32_BIT, REFUSES_CONTAINERS }
 
     fun obstacle(packageName: String): Obstacle? {
         val info = try {
@@ -31,6 +32,7 @@ class ProfileLauncher(private val context: Context) {
             return Obstacle.NOT_INSTALLED
         }
         return when {
+            consent.isRefusedBy(packageName) -> Obstacle.REFUSES_CONTAINERS
             packages.getLaunchIntentForPackage(packageName) == null -> Obstacle.NO_LAUNCHER_ACTIVITY
             isOnly32Bit(listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()) -> Obstacle.ONLY_32_BIT
             else -> null

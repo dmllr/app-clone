@@ -33,6 +33,7 @@ profile that does nothing but open it.
 - **Profiles run in one process each**, up to 10 at a time. When an eleventh starts, the least important one stops.
   After a reboot, alarms and jobs of a profile come back when it is opened.
 - **32-bit-only apps** cannot run in a profile. Clone them as a separate app.
+- **Apps that opt out**, with `REQUIRE_SECURE_ENV` in their manifest, cannot be cloned with the build from Google Play.
 
 Details and reasons: [profile engine](docs/profile-engine.md), [separate clones](docs/separate-clones.md).
 

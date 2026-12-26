@@ -1,5 +1,6 @@
 package com.eillance.appclone.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,13 +66,7 @@ fun CreateScreen(
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
                 LookFields(screen.app.packageName, draft.look, icons, Modifier.padding(16.dp)) { onEdit(draft.copy(look = it)) }
             }
-            if (BuildConfig.INSTALLS_APPS) {
-                ModeCards(draft, onEdit, onHelp)
-            } else {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-                    GoogleSwitch(draft.hideGoogleServices, Modifier.padding(16.dp)) { onEdit(draft.copy(hideGoogleServices = it)) }
-                }
-            }
+            ModeCards(draft, onEdit, onHelp)
         }
         work?.let { WorkDialog(it) }
     }
@@ -88,28 +84,35 @@ private fun ModeCards(draft: Draft, onEdit: (Draft) -> Unit, onHelp: () -> Unit)
             R.string.kind_separate, listOf(R.string.mode_separate_pro_background),
             listOf(R.string.mode_separate_con_space, R.string.mode_separate_con_signature),
             draft.mode == Mode.SEPARATE, { onEdit(draft.copy(mode = Mode.SEPARATE)) },
+            unavailable = R.string.unavailable_play.takeUnless { BuildConfig.INSTALLS_APPS },
         ) { TextButton(onHelp, Modifier.padding(start = 42.dp, bottom = 6.dp)) { Text(stringResource(R.string.guide_open)) } }
     }
 }
 
-/** [extra] shows only while the mode is [selected]. */
+/** [extra] shows only while the mode is [selected]. [unavailable] says why the mode cannot be chosen, if it cannot. */
 @Composable
 private fun ModeCard(
-    title: Int, pros: List<Int>, cons: List<Int>, selected: Boolean, onSelect: () -> Unit, extra: @Composable () -> Unit,
+    title: Int, pros: List<Int>, cons: List<Int>, selected: Boolean, onSelect: () -> Unit, @StringRes unavailable: Int? = null,
+    extra: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val enabled = unavailable == null
+    val faded = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA)
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = if (selected) colors.secondaryContainer else colors.surface,
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant),
     ) {
         Column(Modifier.animateContentSize()) {
-            Row(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onSelect).padding(16.dp)) {
-                RadioButton(selected, onClick = null)
+            Row(Modifier.fillMaxWidth().selectable(selected, enabled, Role.RadioButton, onClick = onSelect).padding(16.dp)) {
+                RadioButton(selected, onClick = null, enabled = enabled)
                 Column(Modifier.padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-                    pros.forEach { Trait(R.drawable.ic_check, colors.primary, it) }
-                    cons.forEach { Trait(R.drawable.ic_minus, colors.onSurfaceVariant, it) }
+                    Text(stringResource(title), faded, style = MaterialTheme.typography.titleMedium)
+                    unavailable?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
+                    Column(faded, Arrangement.spacedBy(6.dp)) {
+                        pros.forEach { Trait(R.drawable.ic_check, colors.primary, it) }
+                        cons.forEach { Trait(R.drawable.ic_minus, colors.onSurfaceVariant, it) }
+                    }
                 }
             }
             if (selected) extra()

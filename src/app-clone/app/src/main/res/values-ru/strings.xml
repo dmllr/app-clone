@@ -40,6 +40,7 @@
     <string name="add_home">Добавить на главный экран</string>
     <string name="add_drawer">Добавить в меню приложений</string>
     <string name="add_drawer_text">Установит крошечное приложение, которое открывает этот профиль</string>
+    <string name="unavailable_play">Нет в версии из Google Play: Play не разрешает App Clone устанавливать приложения.</string>
     <string name="edit_look">Изменить имя и метку</string>
     <string name="edit_look_separate">Клон будет собран и установлен заново. Его данные сохранятся.</string>
     <string name="stop">Остановить</string>
@@ -54,6 +55,7 @@
     <string name="error_obstacle_32">В «%1$s» есть только 32-битный код. Клонируйте как отдельное приложение.</string>
     <string name="error_obstacle_missing">Исходное приложение больше не установлено.</string>
     <string name="error_obstacle_launcher">У этого приложения нет экрана, который можно открыть.</string>
+    <string name="error_obstacle_refuses">«%1$s» запрещает запускать себя внутри других приложений, поэтому клонировать его нельзя.</string>
     <string name="error_format">Это приложение нельзя клонировать: %1$s</string>
     <string name="error_storage">Не хватает места, или приложение не удалось прочитать: %1$s</string>
     <string name="error_install">Android отклонил установку: %1$s</string>

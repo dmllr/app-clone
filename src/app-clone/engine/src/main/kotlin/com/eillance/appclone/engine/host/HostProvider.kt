@@ -15,8 +15,10 @@ class HostProvider : ContentProvider() {
         if (method != METHOD_CLAIM || extras == null) return super.call(method, arg, extras)
         val host = requireNotNull(context)
         val profileId = extras.getInt(PROFILE)
-        // Jobs of a deleted profile may still arrive.
-        val granted = ProfileStore(host).find(profileId) != null && SlotAllocator(host).claim(extras.getInt(SLOT), profileId)
+        // Jobs of a deleted profile may still arrive, and an update of the app may have brought its refusal.
+        val profile = ProfileStore(host).find(profileId)
+        val granted = profile != null && !ContainerConsent(host).isRefusedBy(profile.packageName) &&
+            SlotAllocator(host).claim(extras.getInt(SLOT), profileId)
         return Bundle().apply { putBoolean(GRANTED, granted) }
     }
 

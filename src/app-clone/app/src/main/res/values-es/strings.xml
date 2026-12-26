@@ -40,6 +40,7 @@
     <string name="add_home">Añadir a la pantalla de inicio</string>
     <string name="add_drawer">Añadir al cajón de apps</string>
     <string name="add_drawer_text">Instala una app diminuta que abre este perfil</string>
+    <string name="unavailable_play">No está en la versión de Google Play: Play no permite que App Clone instale apps.</string>
     <string name="edit_look">Cambiar nombre y distintivo</string>
     <string name="edit_look_separate">El clon se vuelve a crear e instalar. Sus datos se conservan.</string>
     <string name="stop">Detener</string>
@@ -54,6 +55,7 @@
     <string name="error_obstacle_32">%1$s solo contiene código de 32 bits. Clónala como app independiente.</string>
     <string name="error_obstacle_missing">La app original ya no está instalada.</string>
     <string name="error_obstacle_launcher">Esta app no tiene ninguna pantalla que abrir.</string>
+    <string name="error_obstacle_refuses">%1$s no permite ejecutarse dentro de otras apps y no se puede clonar.</string>
     <string name="error_format">Esta app no se puede clonar: %1$s</string>
     <string name="error_storage">No hay espacio suficiente o no se ha podido leer la app: %1$s</string>
     <string name="error_install">Android ha rechazado la instalación: %1$s</string>

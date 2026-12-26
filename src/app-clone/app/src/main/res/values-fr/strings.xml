@@ -40,6 +40,7 @@
     <string name="add_home">Ajouter à l’écran d’accueil</string>
     <string name="add_drawer">Ajouter à la liste des applis</string>
     <string name="add_drawer_text">Installe une minuscule appli qui ouvre ce profil</string>
+    <string name="unavailable_play">Absent de la version Google Play : Play n’autorise pas App Clone à installer des applis.</string>
     <string name="edit_look">Modifier le nom et le badge</string>
     <string name="edit_look_separate">Le clone est recréé et réinstallé. Ses données sont conservées.</string>
     <string name="stop">Arrêter</string>
@@ -54,6 +55,7 @@
     <string name="error_obstacle_32">%1$s ne contient que du code 32 bits. Clonez-la en appli séparée.</string>
     <string name="error_obstacle_missing">L’appli originale n’est plus installée.</string>
     <string name="error_obstacle_launcher">Cette appli n’a aucun écran à ouvrir.</string>
+    <string name="error_obstacle_refuses">%1$s n’autorise pas son exécution dans d’autres applis et ne peut pas être clonée.</string>
     <string name="error_format">Impossible de cloner cette appli : %1$s</string>
     <string name="error_storage">Espace insuffisant, ou appli illisible : %1$s</string>
     <string name="error_install">Android a refusé l’installation : %1$s</string>

@@ -22,17 +22,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 
+/** The opacity Material Design gives to disabled content. */
+const val DISABLED_ALPHA = 0.38f
+
 /** Rows that belong together: one rounded block, divided by thin gaps. */
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
     modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium), verticalArrangement = Arrangement.spacedBy(2.dp), content = content,
 )
 
-/** A row of a [Group] that does something. */
+/** A row of a [Group] that does something, unless it is not [enabled]; [detail] then says why. */
 @Composable
-fun Action(@DrawableRes icon: Int, text: String, detail: String? = null, destructive: Boolean = false, onClick: () -> Unit) {
-    val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    Surface(onClick, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+fun Action(@DrawableRes icon: Int, text: String, detail: String? = null, destructive: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+    val color = when {
+        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+        destructive -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Surface(onClick, Modifier.fillMaxWidth(), enabled, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(
             Modifier.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically,

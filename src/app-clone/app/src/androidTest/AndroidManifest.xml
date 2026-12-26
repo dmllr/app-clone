@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Makes the test app itself an app that refuses to run in a container. -->
+    <application>
+        <property
+            android:name="REQUIRE_SECURE_ENV"
+            android:value="1" />
+    </application>
+</manifest>

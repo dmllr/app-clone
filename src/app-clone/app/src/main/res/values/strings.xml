@@ -41,6 +41,7 @@
     <string name="add_home">Add to home screen</string>
     <string name="add_drawer">Add to app drawer</string>
     <string name="add_drawer_text">Installs a tiny app that opens this profile</string>
+    <string name="unavailable_play">Not in the version from Google Play: Play does not allow App Clone to install apps.</string>
     <string name="edit_look">Edit name and badge</string>
     <string name="edit_look_separate">The clone is rebuilt and installed again. Its data stays.</string>
     <string name="stop">Stop</string>
@@ -55,6 +56,7 @@
     <string name="error_obstacle_32">%1$s contains 32-bit code only. Clone it as a separate app.</string>
     <string name="error_obstacle_missing">The original app is not installed any more.</string>
     <string name="error_obstacle_launcher">This app has no screen to open.</string>
+    <string name="error_obstacle_refuses">%1$s does not allow other apps to run it, so it cannot be cloned.</string>
     <string name="error_format">This app cannot be cloned: %1$s</string>
     <string name="error_storage">Not enough storage, or the app could not be read: %1$s</string>
     <string name="error_install">Android refused the installation: %1$s</string>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether apps that declare REQUIRE_SECURE_ENV are kept out of profiles. Google Play requires it. -->
+    <bool name="honors_require_secure_env">true</bool>
+</resources>
