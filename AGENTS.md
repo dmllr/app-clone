@@ -15,12 +15,14 @@ instead of guessing.
 ├── VERSION                       raised by packaging builds; commit it with the change it was built for
 ├── taskfile.yaml                 Task (go-task) entry points for build, test and install
 ├── .gitignore, .gitattributes, .editorconfig
+├── .github/workflows/            release.yml builds and publishes a release for a version tag
 ├── docs/                         requirements.md, profile-engine.md, separate-clones.md
 └── src/
     ├── assets/                   sources of the app icon (src/assets/README.md)
     └── app-clone/                Gradle build root: wrapper, gradle/ (version catalog)
         ├── build-logic/          included build: version file and its increments
-        ├── app/                  UI (Compose), clone management, signing, installation, launcher entries
+        ├── app/                  UI (Compose), clone management, signing, installation, launcher entries;
+        │                         flavors: github (everything) and play (profiles only)
         ├── engine/               runs apps in profiles: guest boot, system service proxies, slots
         ├── apk/                  patches and signs APKs: plain JVM code without Android dependencies
         ├── launcher/             template of the app drawer entries; Java only, to stay tiny

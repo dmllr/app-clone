@@ -38,10 +38,12 @@ Details and reasons: [profile engine](docs/profile-engine.md), [separate clones]
 
 ## Installing
 
-Download the `.apk` of the latest [release](https://github.com/dmllr/app-clone/releases) and open it. Android asks to allow
-the browser to install apps. A later release installs over it and keeps the clones.
+Download `app-clone-<version>.apk` of the latest [release](https://github.com/dmllr/app-clone/releases) and open it. Android
+asks to allow the browser to install apps. A later release installs over it and keeps the clones.
 
-App Clone is not on Google Play, whose rules do not allow what it does. The releases on GitHub are the only ones.
+The `-play` files of a release are the build for Google Play. Play's rules do not allow App Clone to install apps, so that
+build makes profiles only, without separate apps and app drawer entries. It is an app of its own
+(`com.eillance.appclone.play`) that installs beside the full one and does not share its profiles.
 
 - For the first separate clone, or the first app drawer entry, Android asks to allow App Clone to install apps.
 - **App scan recommended.** Play Protect has never seen a freshly made clone and offers to scan it. It has not found
@@ -80,6 +82,9 @@ Every build that packages the app raises `BUILD` first; a release build, or one 
 
 `src/app-clone/` is the Gradle build:
 
+`app` comes in two flavors: `github`, with everything, and `play`, for Google Play. What only one of them has is in
+`app/src/github` and `app/src/play`, or depends on `BuildConfig.INSTALLS_APPS`.
+
 | Module | Purpose |
 |---|---|
 | `app` | UI, clone management, signing, installation, launcher entries |
@@ -114,13 +119,34 @@ keyPassword=...
 Then, for each release:
 
 1. Describe it in `CHANGELOG.md`.
-2. `task release` raises the version and puts `app-clone-<version>.apk` and its checksum in
-   `src/app-clone/app/build/release/`. Without a key it fails.
-3. Commit `VERSION` and `CHANGELOG.md`, tag the commit `v<version>` and push both.
-4. Make a release from the tag on GitHub, with the section of the changelog as its text and both files attached.
+2. `task release` raises the version and puts these files, each with its checksum, in `src/app-clone/app/build/release/`.
+   Without a key it fails.
 
-To test the variant that ships, install the probe app and run the instrumented tests with
-`-Pappclone.testBuildType=release`, on an emulator without a debug build of App Clone.
+   | File | For |
+   |---|---|
+   | `app-clone-<version>.apk` | Users who download it: everything App Clone can do |
+   | `app-clone-<version>-play.apk` | Trying the Google Play build on a device |
+   | `app-clone-<version>-play.aab` | Upload to the Play Console |
+
+3. Commit `VERSION` and `CHANGELOG.md`, tag the commit `v<version>` and push both.
+4. The tag starts the workflow *Release*, which builds the same files again from the commit and publishes them on GitHub with
+   the section of the changelog as the text. It fails if the tag does not match `VERSION`.
+
+The workflow takes the key from these secrets (*Settings → Secrets and variables → Actions*), and fails without them:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | The keystore: `base64 -w0 app-clone.jks`, or in PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes("app-clone.jks"))` |
+| `KEYSTORE_PASSWORD` | `storePassword` |
+| `KEY_ALIAS` | `keyAlias` |
+| `KEY_PASSWORD` | `keyPassword` |
+
+Started by hand (*Actions → Release → Run workflow*), it only builds and keeps the files with its run: a dry run. The bundle is
+signed with the same key, which becomes the upload key of the app in the Play Console.
+
+To test the variants that ship, install the probe app and run the instrumented tests with
+`-Pappclone.testBuildType=release` (`:app:connectedGithubReleaseAndroidTest`, `:app:connectedPlayReleaseAndroidTest`), on an
+emulator without a debug build of App Clone.
 
 Dependencies: Jetpack Compose with Material 3, `apksig` (signs APKs) and `zipflinger` (copies APK entries without
 recompressing them), both Google's and part of its build tools, and

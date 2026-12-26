@@ -1,0 +1,99 @@
+name: Release
+
+# Publishes the signed files of a release for tags vMAJOR.MINOR.REVISION or vMAJOR.MINOR.REVISION.BUILD, which must match
+# the VERSION file (BUILD is compared only when the tag has it). CI never raises VERSION: the versionCode is the committed
+# RELEASE. README.md describes the secrets.
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch: # A dry run: builds and uploads the files, without a GitHub release.
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read VERSION and check the tag
+        id: version
+        run: |
+          get() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\([0-9]\+\).*/\1/p" VERSION; }
+          public="$(get MAJOR).$(get MINOR).$(get REVISION)"
+          name="$public.$(get BUILD)"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "VERSION: $name, versionCode $(get RELEASE)"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="${GITHUB_REF_NAME#v}"
+            case "$name" in
+              "$tag"|"$tag".*) echo "Tag v$tag matches VERSION" ;;
+              *) echo "::error::Tag v$tag does not match VERSION ($name)"; exit 1 ;;
+            esac
+          fi
+          awk -v heading="## $public" '$0 == heading { found = 1; next } /^## / { found = 0 } found' \
+            CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no text for $public"
+            exit 1
+          fi
+
+      - name: Set up the release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name is missing, and a release needs a key (see README.md)"
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # In a properties file a backslash starts an escape sequence.
+          entry() { printf '%s=%s\n' "$1" "${2//\\/\\\\}"; }
+          {
+            entry storeFile "$RUNNER_TEMP/release.jks"
+            entry storePassword "$KEYSTORE_PASSWORD"
+            entry keyAlias "$KEY_ALIAS"
+            entry keyPassword "$KEY_PASSWORD"
+          } > keystore.config
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept the licenses of the Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Build the APKs and the bundle
+        working-directory: src/app-clone
+        run: ./gradlew --stacktrace :app:collectRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-clone-${{ steps.version.outputs.name }}
+          path: src/app-clone/app/build/release/
+          if-no-files-found: error
+
+      - name: Publish the GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" src/app-clone/app/build/release/* \
+            --verify-tag --title "App Clone ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Remove the release key
+        if: always()
+        run: rm -f keystore.config "$RUNNER_TEMP/release.jks"

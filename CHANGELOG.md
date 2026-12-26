@@ -19,6 +19,7 @@ Google Play services are not available in profiles, and apps that check their si
 run as a clone. See
 [What does not work](https://github.com/dmllr/app-clone#what-does-not-work).
 
-**Installing:** download the `.apk` below and open it. Android asks to allow your browser to install apps, and Play Protect
-may offer to scan App Clone. The `.sha256` file holds the checksum of the download. If you uninstall App Clone, its profiles
-are deleted, and separate clones keep working but can no longer be updated.
+**Installing:** download the `.apk` without `-play` in its name and open it. Android asks to allow your browser to
+install apps, and Play Protect may offer to scan App Clone. Each `.sha256` file holds the checksum of a download. The
+`-play` files are the build for Google Play, which makes profiles only. If you uninstall App Clone, its profiles are
+deleted, and separate clones keep working but can no longer be updated.
