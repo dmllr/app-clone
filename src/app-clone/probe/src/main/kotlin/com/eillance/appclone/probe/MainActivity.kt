@@ -49,6 +49,7 @@ import kotlin.concurrent.thread
  * Runs every check once per start, and shows and logs one `name=OK|FAIL detail` line for each. If a file named `idle` is in its
  * external directory, it only reports its languages and size; if one named `back` is there, it opens [WindowActivity] and leaves it open.
  * One named `demo` makes it open [DemoActivity] instead of running anything.
+ * One named `service` makes it start a service that stays in the foreground.
  */
 class MainActivity : Activity() {
     private lateinit var output: TextView
@@ -78,6 +79,10 @@ class MainActivity : Activity() {
             output.postDelayed(::reportSize, 2_500)
         }
         if (back.exists() && back.delete()) startActivity(Intent(this, WindowActivity::class.java).putExtra(WindowActivity.STAY, true))
+        if (File(getExternalFilesDir(null), "service").exists()) {
+            createChannel()
+            startForegroundService(Intent(this, ProbeService::class.java).setAction("stay"))
+        }
     }
 
     /** Tells the languages of the activity and of the process, once the activity has settled. */
@@ -295,9 +300,12 @@ class MainActivity : Activity() {
         return Signals.await("bound").also { unbindService(connection); require(it == packageName) { it } }
     }
 
+    private fun createChannel() = getSystemService(NotificationManager::class.java)
+        .createNotificationChannel(NotificationChannel(CHANNEL, "Probe", NotificationManager.IMPORTANCE_LOW))
+
     private fun notifyOnce(): String {
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Probe", NotificationManager.IMPORTANCE_LOW))
+        createChannel()
         require(manager.getNotificationChannel(CHANNEL).id == CHANNEL)
         val tap = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_probe_foreground)

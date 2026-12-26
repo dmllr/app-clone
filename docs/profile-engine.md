@@ -89,6 +89,9 @@ ordinary one. Before Android 14 the service enters the foreground without a type
 All services of a guest share one stub service. When the last of them ends, the stub stops only if no other start is on its
 way: a start that promised the foreground would otherwise meet a stopped service, for which the system ends the process.
 
+When App Clone ends the process of a slot, it stops the stub service too. The system would otherwise start it again in a new
+process, and until then refuse to delete the notification channel of a service in the foreground.
+
 ### Trying another target
 
 `-Pappclone.targetSdk=36` builds the host with another target, and `-Pappclone.probeTargetSdk=34` the probe app like an older

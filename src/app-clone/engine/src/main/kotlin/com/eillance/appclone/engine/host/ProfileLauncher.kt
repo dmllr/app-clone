@@ -47,11 +47,12 @@ class ProfileLauncher(private val context: Context) {
         return null
     }
 
+    /** Blocks until the process of the profile has ended; not for the main thread. */
     fun stop(profileId: Int) = slots.evict(profileId)
 
     fun running(): Set<Int> = slots.runningProfiles()
 
-    /** Stops the profile and deletes everything it owns. */
+    /** Stops the profile and deletes everything it owns. Blocks; not for the main thread. */
     fun delete(profileId: Int) {
         stop(profileId)
         ProfileJobs.cancelAll(context, profileId)

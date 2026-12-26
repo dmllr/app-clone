@@ -2,6 +2,7 @@ package com.eillance.appclone
 
 import android.Manifest
 import android.app.LocaleManager
+import android.app.NotificationManager
 import android.app.UiAutomation
 import android.content.Context
 import android.os.Build
@@ -196,6 +197,19 @@ class ProfileProbeTest {
         val report = probeFile(clone, "back.txt")
         await(report, clone)
         assertTrue(report.readText(), report.readText().startsWith("OK"))
+    }
+
+    /** Its process ends a moment after it is told to, and until then the system keeps the channel of the service's notification. */
+    @Test
+    fun aProfileCanBeDeletedWhileItsServiceIsInTheForeground() = repeat(3) { round ->
+        val clone = create(930 + round).also { mark(it, "service") }
+        assertTrue(probeFile(clone, "idle").createNewFile())
+        runBlocking { repository.open(clone) }
+        await(probeFile(clone, "service.txt"), clone)
+        runBlocking { repository.delete(clone) }
+        created.remove(clone)
+        val channels = context.getSystemService(NotificationManager::class.java).notificationChannels.map { it.id }
+        assertEquals(emptyList<String>(), channels.filter { it.startsWith("profile${clone.profile.id}:") })
     }
 
     @Test

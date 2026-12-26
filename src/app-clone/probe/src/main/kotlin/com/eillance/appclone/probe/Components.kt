@@ -30,11 +30,18 @@ class ProbeService : Service() {
 
     override fun onBind(intent: Intent): IBinder = Handle(packageName)
 
+    private fun enterForeground() = startForeground(
+        7, Notification.Builder(this, MainActivity.CHANNEL).setSmallIcon(R.drawable.ic_probe_foreground).setContentTitle("Foreground").build(),
+    )
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == "stay") {
+            enterForeground()
+            report("service.txt", "in the foreground")
+            return START_NOT_STICKY
+        }
         if (intent?.action == "foreground") {
-            val notification = Notification.Builder(this, MainActivity.CHANNEL)
-                .setSmallIcon(R.drawable.ic_probe_foreground).setContentTitle("Foreground").build()
-            startForeground(7, notification)
+            enterForeground()
             val shown = getSystemService(NotificationManager::class.java) != null
             stopForeground(STOP_FOREGROUND_REMOVE)
             Signals.send("foreground", shown.toString())

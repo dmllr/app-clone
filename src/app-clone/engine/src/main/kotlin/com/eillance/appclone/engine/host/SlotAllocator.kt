@@ -2,8 +2,10 @@ package com.eillance.appclone.engine.host
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import com.eillance.appclone.engine.stub.StubNames
 
@@ -39,10 +41,14 @@ internal class SlotAllocator(private val context: Context) {
         }
     }
 
-    /** Stops [profileId] wherever it runs and forgets its slot. */
-    fun evict(profileId: Int) = synchronized(LOCK) {
-        slotOf(profileId)?.let(::release)
-        Unit
+    /**
+     * Stops [profileId] wherever it runs, waits until its process has ended, and forgets its slot. Blocks; not for the main
+     * thread. Until the end the process may still write its data and hold on to its service.
+     */
+    fun evict(profileId: Int) {
+        val slot = synchronized(LOCK) { slotOf(profileId)?.also(::release) } ?: return
+        val deadline = SystemClock.uptimeMillis() + END_TIMEOUT_MS
+        while (slot in processes() && owner(slot) == null && SystemClock.uptimeMillis() < deadline) Thread.sleep(END_POLL_MS)
     }
 
     fun runningProfiles(): Set<Int> = processes().keys.mapNotNullTo(HashSet(), ::owner)
@@ -66,6 +72,8 @@ internal class SlotAllocator(private val context: Context) {
             .filter { task -> task.taskInfo?.baseIntent?.component?.className?.let(StubNames::slotOfClass) == slot }
             .forEach { it.finishAndRemoveTask() }
         processes()[slot]?.let { Process.killProcess(it.pid) }
+        // The system would start the service again in a new process, and until then keep the channel of its notification.
+        context.stopService(Intent().setComponent(StubNames.service(context, slot)))
         owners.edit().remove("owner$slot").remove("used$slot").apply()
     }
 
@@ -74,6 +82,8 @@ internal class SlotAllocator(private val context: Context) {
 
     private companion object {
         const val TAG = "SlotAllocator"
+        const val END_TIMEOUT_MS = 5_000L
+        const val END_POLL_MS = 20L
         val LOCK = Any()
     }
 }
