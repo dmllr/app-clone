@@ -48,7 +48,7 @@ abstract class StubManifestTask : DefaultTask() {
                     for (index in 0 until count.toInt()) {
                         appendLine(
                             """<activity android:name="$stub.P$slot${'$'}$kind$index" android:process=":p$slot" android:exported="false" """ +
-                                """android:launchMode="$launchMode" android:theme="@style/$theme" android:taskAffinity="com.eillance.appclone.p$slot" """ +
+                                """android:launchMode="$launchMode" android:theme="@style/$theme" android:taskAffinity="${'$'}{applicationId}.p$slot" """ +
                                 """android:configChanges="$CONFIG_CHANGES" android:resizeableActivity="true" android:supportsPictureInPicture="true" />""",
                         )
                     }
