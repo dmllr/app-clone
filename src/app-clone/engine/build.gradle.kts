@@ -23,7 +23,7 @@ android {
 
 kotlin.compilerOptions.jvmTarget = JvmTarget.JVM_17
 
-/** Declares the components guests run in: every slot is a process with its own set of stubs. */
+/** Declares the components guests run in: every slot is a process with its own set of stubs. The app chooses `foregroundServiceTypes`. */
 abstract class StubManifestTask : DefaultTask() {
     @get:Input
     abstract val slots: Property<Int>
@@ -53,7 +53,7 @@ abstract class StubManifestTask : DefaultTask() {
                         )
                     }
                 }
-                appendLine("""<service android:name="$stub.P$slot${'$'}Service" android:process=":p$slot" android:exported="false" android:foregroundServiceType="$SERVICE_TYPES" />""")
+                appendLine("""<service android:name="$stub.P$slot${'$'}Service" android:process=":p$slot" android:exported="false" android:foregroundServiceType="${'$'}{foregroundServiceTypes}" />""")
                 appendLine("""<service android:name="$stub.P$slot${'$'}Job" android:process=":p$slot" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />""")
                 appendLine("""<provider android:name="$stub.P$slot${'$'}Provider" android:process=":p$slot" android:exported="false" android:grantUriPermissions="true" android:authorities="${'$'}{applicationId}.p$slot" />""")
             }
@@ -65,7 +65,6 @@ abstract class StubManifestTask : DefaultTask() {
     private companion object {
         const val CONFIG_CHANGES = "mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|" +
             "screenSize|smallestScreenSize|density|layoutDirection|fontScale|colorMode"
-        const val SERVICE_TYPES = "dataSync|mediaPlayback|phoneCall|location|connectedDevice|mediaProjection|camera|microphone|specialUse"
     }
 }
 

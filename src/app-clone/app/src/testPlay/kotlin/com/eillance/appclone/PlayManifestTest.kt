@@ -27,4 +27,11 @@ class PlayManifestTest {
             assertEquals(emptyList<String>(), names.filterNot { it.startsWith("com.eillance.appclone.play.") })
         }
     }
+
+    /** Google Play wants a reason and a video for each; `shortService` needs neither a permission nor a declaration. */
+    @Test
+    fun `it declares only the foreground services that are explained to Google Play`() {
+        assertEquals(setOf("DATA_SYNC", "MEDIA_PLAYBACK", "MICROPHONE"), manifest.foregroundPermissions)
+        assertEquals(setOf("dataSync", "mediaPlayback", "microphone", "shortService"), manifest.foregroundTypes)
+    }
 }

@@ -48,6 +48,25 @@ class ProbeService : Service() {
     override fun onDestroy() = Signals.send("destroyed", "yes")
 }
 
+/** Stays in the foreground, with a type that a build of App Clone may not have, until it is stopped. */
+class SpecialService : Service() {
+    override fun onBind(intent: Intent): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val notification = Notification.Builder(this, MainActivity.CHANNEL)
+            .setSmallIcon(R.drawable.ic_probe_foreground).setContentTitle("Special")
+            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE).build()
+        Signals.send("special", runCatching { startForeground(NOTIFICATION, notification) }.exceptionOrNull()?.toString() ?: "started")
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() = Signals.send("special", "destroyed")
+
+    companion object {
+        const val NOTIFICATION = 8
+    }
+}
+
 class ProbeJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         Signals.send("job", "${params.jobId}:${params.extras.getString("value")}")

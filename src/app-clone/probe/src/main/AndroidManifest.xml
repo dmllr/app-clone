@@ -3,9 +3,15 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="com.eillance.appclone.probe.OWN" />
+
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <permission
         android:name="com.eillance.appclone.probe.OWN"
@@ -44,7 +50,20 @@
             android:exported="true"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <activity
+            android:name=".DemoActivity"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.DeviceDefault.DayNight" />
+        <service
+            android:name=".DemoService"
+            android:foregroundServiceType="dataSync|mediaPlayback|microphone" />
+
         <service android:name=".ProbeService" android:foregroundServiceType="dataSync" />
+        <service android:name=".SpecialService" android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Checks a type that a host may not declare" />
+        </service>
         <service
             android:name=".ProbeJob"
             android:permission="android.permission.BIND_JOB_SERVICE" />

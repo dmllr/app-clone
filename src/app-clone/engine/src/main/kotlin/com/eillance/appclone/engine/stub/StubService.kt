@@ -10,6 +10,7 @@ import com.eillance.appclone.engine.guest.GuestServices
 
 /** The service the system knows; it hosts all services of the slot's guest. */
 class StubService : Service() {
+    private var lastStartId = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -17,6 +18,7 @@ class StubService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         val (guest, inner) = open(intent) ?: return START_NOT_STICKY.also { stopSelf(startId) }
         return GuestServices.onStartCommand(guest, inner, flags)
     }
@@ -32,6 +34,9 @@ class StubService : Service() {
         current = null
         super.onDestroy()
     }
+
+    /** Stops unless another start is on its way: the system ends the process if a service stops that has yet to enter the foreground. */
+    fun stopIfIdle() = stopSelf(lastStartId)
 
     private fun open(intent: Intent?): Pair<Guest, Intent>? {
         val envelope = Envelope.open(intent) ?: return null

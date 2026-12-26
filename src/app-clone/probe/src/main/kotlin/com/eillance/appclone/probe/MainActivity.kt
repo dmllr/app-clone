@@ -48,6 +48,7 @@ import kotlin.concurrent.thread
 /**
  * Runs every check once per start, and shows and logs one `name=OK|FAIL detail` line for each. If a file named `idle` is in its
  * external directory, it only reports its languages and size; if one named `back` is there, it opens [WindowActivity] and leaves it open.
+ * One named `demo` makes it open [DemoActivity] instead of running anything.
  */
 class MainActivity : Activity() {
     private lateinit var output: TextView
@@ -59,6 +60,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        if (File(getExternalFilesDir(null), "demo").exists()) {
+            startActivity(Intent(this, DemoActivity::class.java))
+            return finish()
+        }
         output = TextView(this).apply { textSize = 12f; setPadding(24, 120, 24, 24) }
         setContentView(ScrollView(this).apply { addView(output) })
         isWaiting = state?.getBoolean(WAITING) ?: true
@@ -109,7 +114,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        output.removeCallbacks(start)
+        if (::output.isInitialized) output.removeCallbacks(start)
         super.onDestroy()
     }
 
@@ -208,6 +213,15 @@ class MainActivity : Activity() {
             startForegroundService(Intent(this, ProbeService::class.java).setAction("foreground"))
             Signals.await("foreground")
         }
+        check("foreground-service-again") {
+            // Each start meets the end of the service before it.
+            repeat(30) {
+                startForegroundService(Intent(this, ProbeService::class.java).setAction("foreground"))
+                Signals.await("foreground")
+            }
+            "30 times"
+        }
+        check("foreground-service-special") { runSpecialService() }
         check("activity-result") {
             runOnUiThread { startActivityForResult(Intent(this, ResultActivity::class.java).putExtra("value", "ping"), 5) }
             Signals.await("result").also { require(it == "ping") { it } }
@@ -291,6 +305,23 @@ class MainActivity : Activity() {
         manager.notify("tag", 3, notification)
         Thread.sleep(700)
         return manager.activeNotifications.joinToString { "${it.tag}/${it.id}" }
+    }
+
+    /** The service must live on, and its notification must go with it, even where its type is not available. */
+    private fun runSpecialService(): String {
+        val service = Intent(this, SpecialService::class.java)
+        val manager = getSystemService(NotificationManager::class.java)
+        fun isShown() = manager.activeNotifications.any { it.id == SpecialService.NOTIFICATION }
+        startForegroundService(service)
+        Signals.await("special").also { require(it == "started") { it } }
+        Thread.sleep(1_000)
+        val wasShown = isShown()
+        require(wasShown == manager.areNotificationsEnabled()) { "shown=$wasShown" }
+        require(stopService(service)) { "it did not live on" }
+        Signals.await("special").also { require(it == "destroyed") { it } }
+        Thread.sleep(500)
+        require(!isShown()) { "the notification stayed" }
+        return "shown=$wasShown"
     }
 
     /** Focus starts an autofill session, for which the main thread waits. A refused one costs it five seconds. */

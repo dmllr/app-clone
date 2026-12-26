@@ -14,6 +14,9 @@ val releaseKeystore: ReleaseKeystore? =
 /** Name of the field in `BuildConfig` that tells whether this build can make separate clones and app drawer entries. */
 val INSTALLS_APPS = "INSTALLS_APPS"
 
+/** What profiles may run in the foreground for. The manifests hold the permission for each type; the engine needs `shortService`. */
+val FOREGROUND_SERVICE_TYPES = "foregroundServiceTypes"
+
 fun requestedTargetSdk(default: Provider<String>): Int = providers.gradleProperty("appclone.targetSdk").orElse(default).get().toInt()
 
 android {
@@ -46,12 +49,16 @@ android {
         create("github") {
             isDefault = true
             buildConfigField("boolean", INSTALLS_APPS, "true")
+            manifestPlaceholders[FOREGROUND_SERVICE_TYPES] =
+                "camera|connectedDevice|dataSync|location|mediaPlayback|mediaProjection|microphone|phoneCall|shortService|specialUse"
         }
         // Without all that needs the permission to install apps, which Google Play does not allow this kind of app.
         create("play") {
             applicationIdSuffix = ".play"
             targetSdk = requestedTargetSdk(libs.versions.android.playTargetSdk)
             buildConfigField("boolean", INSTALLS_APPS, "false")
+            // Google Play wants a justification and a video for each but the last: docs/play-store/listing.md.
+            manifestPlaceholders[FOREGROUND_SERVICE_TYPES] = "dataSync|mediaPlayback|microphone|shortService"
         }
     }
     compileOptions {

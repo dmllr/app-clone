@@ -6,12 +6,12 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.Context
-import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Process
 import com.eillance.appclone.engine.guest.Envelope
 import com.eillance.appclone.engine.guest.Guest
+import com.eillance.appclone.engine.guest.GuestForeground
 import com.eillance.appclone.engine.guest.GuestReceivers
 import com.eillance.appclone.engine.guest.GuestServices
 import com.eillance.appclone.engine.guest.UriBridge
@@ -72,7 +72,9 @@ internal object ActivityManagerTranslator : ServiceTranslator {
         val intent = call.intent()
         val service = guest.resolveService(intent) ?: return if (guest.isSelfTargeted(intent)) null else IdentityTranslator.invoke(guest, call)
         call.replaceIntent(GuestServices.carrier(guest, intent, service.name))
-        val started = IdentityTranslator.invoke(guest, call) as ComponentName?
+        val start = { IdentityTranslator.invoke(guest, call) as ComponentName? }
+        val isForeground = call.first<Boolean>() == true
+        val started = if (isForeground) GuestForeground.promise(start) else start()
         // Names such as "?" and "!" report why the system refused.
         return if (started?.packageName == guest.hostPackage) ComponentName(guest.packageName, service.name) else started
     }
@@ -89,25 +91,18 @@ internal object ActivityManagerTranslator : ServiceTranslator {
     }
 
     private fun setServiceForeground(guest: Guest, call: ServiceCall): Any? {
-        if (call.first<ComponentName>()?.packageName != guest.packageName) return call.proceed()
+        val component = call.first<ComponentName>()
+        if (component?.packageName != guest.packageName) return call.proceed()
         val stub = StubService.current ?: return null
         val (id, flags, requestedType) = call.arguments.filterIsInstance<Int>()
-        val type = foregroundType(requestedType, guest.service(checkNotNull(call.first<ComponentName>()).className))
         val notification = call.first<Notification>()
-        notification?.let { NotificationTranslator.adopt(guest, it) }
-        GuestServices.setForeground(stub, id, notification, flags, type)
+        if (notification == null) {
+            GuestForeground.leave(guest, stub, component.className, id, flags)
+        } else {
+            NotificationTranslator.adopt(guest, notification)
+            GuestForeground.enter(guest, stub, component.className, id, notification, flags, requestedType)
+        }
         return null
-    }
-
-    /**
-     * Without a type from the guest the system would take the stub's, which are all there are, and ask for the
-     * permissions of each.
-     */
-    private fun foregroundType(requested: Int, service: ServiceInfo?): Int = when {
-        requested != ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST && requested != 0 -> requested
-        service != null && service.foregroundServiceType != 0 -> service.foregroundServiceType
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        else -> 0
     }
 
     private fun bindService(guest: Guest, call: ServiceCall): Any? {

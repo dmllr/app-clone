@@ -20,4 +20,14 @@ class GithubManifestTest {
         val needed = listOf("REQUEST_INSTALL_PACKAGES", "REQUEST_DELETE_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION")
         assertEquals(emptyList<String>(), needed.map { "android.permission.$it" } - manifest.requestedPermissions)
     }
+
+    @Test
+    fun `profiles can run every foreground service that needs no special role`() {
+        val types = setOf(
+            "camera", "connectedDevice", "dataSync", "location", "mediaPlayback", "mediaProjection", "microphone", "phoneCall", "shortService", "specialUse",
+        )
+        assertEquals(types, manifest.foregroundTypes)
+        val permissions = (types - "shortService").mapTo(HashSet()) { it.replace(Regex("[A-Z]")) { letter -> "_${letter.value}" }.uppercase() }
+        assertEquals(permissions, manifest.foregroundPermissions)
+    }
 }

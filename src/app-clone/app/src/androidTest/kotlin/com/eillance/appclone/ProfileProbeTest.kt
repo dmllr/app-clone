@@ -1,5 +1,6 @@
 package com.eillance.appclone
 
+import android.Manifest
 import android.app.LocaleManager
 import android.app.UiAutomation
 import android.content.Context
@@ -61,11 +62,18 @@ class ProfileProbeTest {
     private fun isRunning(clone: Clone.InProfile): Boolean =
         runBlocking { repository.all() }.any { it is Clone.InProfile && it.key == clone.key && it.isRunning }
 
+    /** Without it the system shows no notification, not even that of a foreground service. */
+    private fun allowNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        automation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+    }
+
     @After
     fun deleteProfiles() = runBlocking { created.forEach { repository.delete(it) } }
 
     @Test
     fun everyCheckPassesInAProfile() {
+        allowNotifications()
         val failed = run(create(901)).filterValues { !it.startsWith("OK") }
         assertEquals(emptyMap<String, String>(), failed)
     }

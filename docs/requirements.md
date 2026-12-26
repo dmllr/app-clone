@@ -46,5 +46,8 @@ App Clone makes additional copies of installed Android apps.
 - **The Play build never loads an app that declares `REQUIRE_SECURE_ENV`**, as Google Play demands of apps that run others. It
   checks when a profile is made and whenever something starts one, because an update can bring the declaration. The refusal
   does not mention the build from GitHub, which ignores the declaration: Play forbids to help around it.
+- **The Play build has three types of foreground services**: media playback, microphone and data sync. Google Play wants a reason
+  and a video for each. A service of another type (calls, location, camera, connected devices, screen capture) does not crash its
+  app, but from Android 14 on it runs in the background, where Android can stop it.
 - **A release is signed with its own key or not at all.** Falling back to the debug key would make a release that can never
   be updated.

@@ -81,6 +81,14 @@ bounds of the window, which do not depend on a target, and takes the bars off fo
 Where the host's target is stricter than an older guest expects, the engine also adapts receivers without an export flag,
 foreground services without a type, and the notification permission.
 
+A guest can ask for a type of foreground service that the host does not declare. From Android 14 on the system then throws, and
+a service that was started with `startForegroundService` has to enter the foreground, or the system ends the process. So
+`GuestForeground` enters it as a `shortService`, which needs no permission, leaves it at once, and shows the notification as an
+ordinary one. Before Android 14 the service enters the foreground without a type.
+
+All services of a guest share one stub service. When the last of them ends, the stub stops only if no other start is on its
+way: a start that promised the foreground would otherwise meet a stopped service, for which the system ends the process.
+
 ### Trying another target
 
 `-Pappclone.targetSdk=36` builds the host with another target, and `-Pappclone.probeTargetSdk=34` the probe app like an older

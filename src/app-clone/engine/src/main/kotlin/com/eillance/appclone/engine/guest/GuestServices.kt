@@ -13,6 +13,7 @@ import com.eillance.appclone.engine.reflect.Reflection
 import com.eillance.appclone.engine.reflect.call
 import com.eillance.appclone.engine.reflect.read
 import com.eillance.appclone.engine.stub.StubNames
+import com.eillance.appclone.engine.stub.StubService
 
 /**
  * Runs a guest's services inside the slot's one stub service. The system starts and binds the stub; which guest service
@@ -47,7 +48,7 @@ internal object GuestServices {
         return service.bindings.getOrPut(Intent.FilterComparison(intent)) { service.service.onBind(intent) }
     }
 
-    fun onUnbind(intent: Intent, stub: Service) {
+    fun onUnbind(intent: Intent, stub: StubService) {
         val className = intent.component?.className ?: return
         val service = running[className] ?: return
         if (service.bindings.containsKey(Intent.FilterComparison(intent))) {
@@ -58,7 +59,7 @@ internal object GuestServices {
     }
 
     /** The guest called `stopService`. */
-    fun stop(className: String, stub: Service?): Boolean {
+    fun stop(className: String, stub: StubService?): Boolean {
         val service = running[className]?.takeIf { it.started } ?: return false
         service.started = false
         GuestRuntime.onMainThread { destroyIfUnused(className, service, stub) }
@@ -66,7 +67,7 @@ internal object GuestServices {
     }
 
     /** The guest service [className] called `stopSelf`; a [startId] that is not the latest does not stop it. */
-    fun stopSelf(className: String, startId: Int, stub: Service?): Boolean {
+    fun stopSelf(className: String, startId: Int, stub: StubService?): Boolean {
         val service = running[className] ?: return false
         if (startId >= 0 && startId != service.lastStartId) return false
         service.started = false
@@ -80,11 +81,12 @@ internal object GuestServices {
         ServiceHooks.activityManager.call("setServiceForeground", component, stub.read("mToken"), id, notification, flags, type)
     }
 
-    private fun destroyIfUnused(className: String, service: Running, stub: Service?) {
+    private fun destroyIfUnused(className: String, service: Running, stub: StubService?) {
         if (service.started || service.bindings.isNotEmpty() || running[className] !== service) return
         running.remove(className)
         service.service.onDestroy()
-        if (running.values.none { it.started }) stub?.stopSelf()
+        GuestRuntime.guest?.let { GuestForeground.destroyed(it, className) }
+        if (running.values.none { it.started }) stub?.stopIfIdle()
     }
 
     private fun obtain(guest: Guest, intent: Intent): Running? {

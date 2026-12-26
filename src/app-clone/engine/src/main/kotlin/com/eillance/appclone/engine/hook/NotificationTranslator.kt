@@ -68,8 +68,12 @@ internal object NotificationTranslator : ServiceTranslator {
     private fun active(guest: Guest, call: ServiceCall): Any? {
         val prefix = prefix(guest.profile.id)
         val result = IdentityTranslator.invoke(guest, call)
-        retain(result) { (it as StatusBarNotification).tag?.startsWith(prefix) == true }
-        forEachItem<StatusBarNotification>(result) { it.write("tag", it.tag.removePrefix(prefix).ifEmpty { null }) }
+        retain(result) { shown ->
+            shown as StatusBarNotification
+            // That of a foreground service has no tag; its channel tells whose it is.
+            (shown.tag ?: shown.notification.channelId.orEmpty()).startsWith(prefix)
+        }
+        forEachItem<StatusBarNotification>(result) { it.write("tag", it.tag.orEmpty().removePrefix(prefix).ifEmpty { null }) }
         return result
     }
 
