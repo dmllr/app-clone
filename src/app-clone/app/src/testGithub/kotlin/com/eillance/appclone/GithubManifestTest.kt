@@ -30,4 +30,13 @@ class GithubManifestTest {
         val permissions = (types - "shortService").mapTo(HashSet()) { it.replace(Regex("[A-Z]")) { letter -> "_${letter.value}" }.uppercase() }
         assertEquals(permissions, manifest.foregroundPermissions)
     }
+
+    @Test
+    fun `profiles can use what Google Play restricts`() {
+        val restricted = listOf(
+            "USE_FULL_SCREEN_INTENT", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_EXTERNAL_STORAGE", "READ_CONTACTS", "WRITE_CONTACTS",
+            "ACCESS_FINE_LOCATION",
+        )
+        assertEquals(emptyList<String>(), restricted.map { "android.permission.$it" } - manifest.requestedPermissions)
+    }
 }

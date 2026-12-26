@@ -49,5 +49,8 @@ App Clone makes additional copies of installed Android apps.
 - **The Play build has three types of foreground services**: media playback, microphone and data sync. Google Play wants a reason
   and a video for each. A service of another type (calls, location, camera, connected devices, screen capture) does not crash its
   app, but from Android 14 on it runs in the background, where Android can stop it.
+- **The Play build leaves out the permissions that Google Play restricts most**: contacts, all photos and videos, precise location
+  and full-screen notifications. Up to Android 12 the one for photos covers all shared media, so audio files are out of reach there
+  too. Searching for Bluetooth devices needs the precise location, so it finds nothing in a profile.
 - **A release is signed with its own key or not at all.** Falling back to the debug key would make a release that can never
   be updated.

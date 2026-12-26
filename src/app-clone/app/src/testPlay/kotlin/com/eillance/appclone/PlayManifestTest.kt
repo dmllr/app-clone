@@ -34,4 +34,15 @@ class PlayManifestTest {
         assertEquals(setOf("DATA_SYNC", "MEDIA_PLAYBACK", "MICROPHONE"), manifest.foregroundPermissions)
         assertEquals(setOf("dataSync", "mediaPlayback", "microphone", "shortService"), manifest.foregroundTypes)
     }
+
+    /** Google Play restricts each of them, or wants a declaration that an app for running others cannot give. */
+    @Test
+    fun `it asks for none of the permissions that Google Play restricts`() {
+        val restricted = listOf(
+            "USE_FULL_SCREEN_INTENT", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "READ_EXTERNAL_STORAGE", "READ_CONTACTS", "WRITE_CONTACTS",
+            "ACCESS_FINE_LOCATION",
+        )
+        assertEquals(emptyList<String>(), restricted.filter { "android.permission.$it" in manifest.requestedPermissions })
+        assertTrue("android.permission.ACCESS_COARSE_LOCATION" in manifest.requestedPermissions)
+    }
 }
