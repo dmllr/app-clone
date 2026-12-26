@@ -35,8 +35,10 @@ App Clone makes additional copies of installed Android apps.
   says what *Scan app* sends to Google, and never advises to turn Play Protect off.
 - **Quoted warnings use Google's own translations**, taken from the resources of the Play Store and Settings apps, so that
   users find the words on their screen. Latin American Spanish differs there and has its own variants.
-- **Not for Google Play, but released on GitHub.** Play requires target SDK 36 and allows `REQUEST_INSTALL_PACKAGES` only to
-  other kinds of apps, so separate clones and app drawer entries would have to go. Mode A uses non-SDK interfaces, and the app
-  needs `QUERY_ALL_PACKAGES`.
+- **Two builds: GitHub gets everything, Google Play gets profiles only.** Play requires target SDK 36 and allows
+  `REQUEST_INSTALL_PACKAGES` only to other kinds of apps, so its build has no separate clones and no app drawer entries. Play
+  may still refuse it: mode A uses non-SDK interfaces, and the app needs `QUERY_ALL_PACKAGES`.
+- **The Play build is an app of its own**, `com.eillance.appclone.play`. Both can be installed side by side, and Play never
+  replaces the full build with the reduced one. Profiles cannot move between them.
 - **A release is signed with its own key or not at all.** Falling back to the debug key would make a release that can never
   be updated.

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import com.eillance.appclone.BuildConfig
 import com.eillance.appclone.apk.ApkFormatException
 import com.eillance.appclone.apk.Badge
 import com.eillance.appclone.apk.CloneSpec
@@ -29,7 +30,8 @@ class CloneRepository(private val context: Context) {
     private val lost = LostClones(context)
     private val installs = PackageInstalls(context)
     private val factory = ApkFactory(context)
-    private val drawerApps = DrawerApps(context, factory, installs)
+    /** Null in a build that cannot install apps, which must leave the entries of a build beside it alone. */
+    private val drawerApps = if (BuildConfig.INSTALLS_APPS) DrawerApps(context, factory, installs) else null
     private val shortcuts = HomeShortcuts(context)
 
     enum class Stage { PATCHING, INSTALLING }
@@ -129,7 +131,7 @@ class CloneRepository(private val context: Context) {
         profiles.save(changed)
         shortcuts.update(changed)
         // Last, because the user can stop this installation.
-        if (drawerApps.isInstalled(changed)) drawerApps.install(changed).orThrow()
+        if (drawerApps?.isInstalled(changed) == true) drawerApps.install(changed).orThrow()
     }
 
     /** Rebuilds [clone], whose APK contains its name and badge, from the original's current version, keeping its data. */
@@ -138,13 +140,15 @@ class CloneRepository(private val context: Context) {
         update(clone.copy(name = name, badgeText = badge.text, badgeColor = badge.color), onProgress)
 
     @Throws(CloneException::class)
-    suspend fun addToDrawer(profile: Profile) = translating { drawerApps.install(profile).orThrow() }
+    suspend fun addToDrawer(profile: Profile) = translating {
+        checkNotNull(drawerApps) { "This build cannot install apps" }.install(profile).orThrow()
+    }
 
     @Throws(CloneException::class)
     suspend fun delete(clone: Clone) = translating {
         when (clone) {
             is Clone.InProfile -> {
-                if (drawerApps.isInstalled(clone.profile)) drawerApps.uninstall(clone.profile).orThrow()
+                if (drawerApps?.isInstalled(clone.profile) == true) drawerApps.uninstall(clone.profile).orThrow()
                 launcher.delete(clone.profile.id)
             }
             is Clone.Separate -> {

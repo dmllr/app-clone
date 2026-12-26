@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_obstacle_32">%1$s 仅包含 32 位代码，无法创建分身。</string>
+</resources>

@@ -2,7 +2,7 @@ version: '3'
 
 vars:
   GRADLEW: '{{if eq OS "windows"}}cmd /c .\\gradlew.bat{{else}}./gradlew{{end}}'
-  APK: 'app/build/outputs/apk/debug/app-debug.apk'
+  APK: 'app/build/outputs/apk/github/debug/app-github-debug.apk'
 
 env:
   JAVA_HOME: '{{if .JAVA_HOME}}{{.JAVA_HOME}}{{else if eq OS "windows"}}C:\Program Files\Android\Android Studio\jbr{{end}}'
@@ -18,10 +18,10 @@ tasks:
     desc: Build the debug APK (raises BUILD in VERSION)
     dir: src/app-clone
     cmds:
-      - '{{.GRADLEW}} :app:assembleDebug {{.CLI_ARGS}}'
+      - '{{.GRADLEW}} :app:assembleGithubDebug {{.CLI_ARGS}}'
 
   release:
-    desc: Build the signed APK of a release (raises BUILD and RELEASE in VERSION; needs keystore.config, see README.md)
+    desc: Build the signed APKs and the Google Play bundle of a release (raises BUILD and RELEASE in VERSION; needs keystore.config, see README.md)
     dir: src/app-clone
     preconditions:
       - sh: test -f ../../keystore.config
@@ -33,7 +33,7 @@ tasks:
     desc: Run the unit tests and lint
     dir: src/app-clone
     cmds:
-      - '{{.GRADLEW}} :build-logic:test :apk:test :engine:testDebugUnitTest :app:testDebugUnitTest :engine:lintDebug :app:lintDebug {{.CLI_ARGS}}'
+      - '{{.GRADLEW}} :build-logic:test :apk:test :engine:testDebugUnitTest :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest :engine:lintDebug :app:lintGithubDebug :app:lintPlayDebug {{.CLI_ARGS}}'
 
   install:
     desc: Build and install the debug APK on the connected device (pass -s <serial> after -- to choose one)
@@ -47,7 +47,7 @@ tasks:
     dir: src/app-clone
     cmds:
       - '{{.GRADLEW}} :probe:installDebug'
-      - '{{.GRADLEW}} :app:connectedDebugAndroidTest {{.CLI_ARGS}}'
+      - '{{.GRADLEW}} :app:connectedGithubDebugAndroidTest :app:connectedPlayDebugAndroidTest {{.CLI_ARGS}}'
 
   gradle:
     desc: Run an arbitrary Gradle command in src/app-clone (pass args after --)

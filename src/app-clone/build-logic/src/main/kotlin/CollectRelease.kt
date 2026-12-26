@@ -1,7 +1,9 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -13,12 +15,20 @@ import java.io.OutputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
 
-/** Puts the signed APK, named after its version, and its checksum where they can be uploaded from. */
-@DisableCachingByDefault(because = "Copies a file")
+/** Puts the signed files of a release, named after their version and store, and their checksums where they can be uploaded from. */
+@DisableCachingByDefault(because = "Copies files")
 abstract class CollectRelease : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val apkDirectory: DirectoryProperty
+    abstract val githubApk: DirectoryProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val playApk: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val playBundle: RegularFileProperty
 
     @get:Input
     abstract val signed: Property<Boolean>
@@ -36,9 +46,17 @@ abstract class CollectRelease : DefaultTask() {
         }
         val directory = releaseDirectory.get().asFile
         directory.listFiles().orEmpty().forEach { it.deleteRecursively() }
-        val apk = apkDirectory.get().asFile.walk().single { it.extension == "apk" }
-        val release = apk.copyTo(directory.resolve("app-clone-${versionName.get()}.apk"))
-        directory.resolve("${release.name}.sha256").writeText("${sha256(release)}  ${release.name}\n")
+        val name = "app-clone-${versionName.get()}"
+        publish(githubApk.singleApk(), directory.resolve("$name.apk"))
+        publish(playApk.singleApk(), directory.resolve("$name-play.apk"))
+        publish(playBundle.get().asFile, directory.resolve("$name-play.aab"))
+    }
+
+    private fun DirectoryProperty.singleApk(): File = get().asFile.walk().single { it.extension == "apk" }
+
+    private fun publish(built: File, release: File) {
+        built.copyTo(release)
+        release.resolveSibling("${release.name}.sha256").writeText("${sha256(release)}  ${release.name}\n")
         logger.lifecycle("Release: $release")
     }
 

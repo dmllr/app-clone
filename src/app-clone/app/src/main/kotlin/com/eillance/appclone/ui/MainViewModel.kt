@@ -6,6 +6,7 @@ import android.util.Log
 import android.util.LruCache
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.eillance.appclone.BuildConfig
 import com.eillance.appclone.R
 import com.eillance.appclone.apk.Badge
 import com.eillance.appclone.clone.BadgeColors
@@ -82,7 +83,7 @@ class MainViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             val number = repository.nextNumber(app.packageName)
             val obstacle = withContext(Dispatchers.IO) { repository.obstacle(app.packageName) }
-            val mode = if (obstacle == null) Mode.PROFILE else Mode.SEPARATE
+            val mode = if (obstacle != null && BuildConfig.INSTALLS_APPS) Mode.SEPARATE else Mode.PROFILE
             val draft = Draft(Look("${app.label} $number", Badge("$number", BadgeColors.forNumber(number))), mode)
             mutableState.update { it.copy(screen = Screen.Create(app, draft)) }
         }

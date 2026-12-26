@@ -13,7 +13,7 @@ class TranslationsTest {
     /** Regional variants hold only what differs from their language. */
     private val variants = setOf("b+es+419")
 
-    private val modules = listOf(File("src/main/res"), File("../launcher/src/main/res"))
+    private val modules = listOf(File("src/main/res"), File("src/play/res"), File("../launcher/src/main/res"))
 
     private fun elements(file: File, tag: String): List<Element> {
         val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName(tag)

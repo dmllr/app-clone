@@ -62,7 +62,8 @@ log then has a line like `passed component (...) owned by UID`.
 ## Target SDK
 
 Android applies its rules by the host's target SDK to all guests. The host's is 34: Play Protect blocks apps with an old
-target (30 was refused), and a higher one brings more rules that the engine cannot lift.
+target (30 was refused), and a higher one brings more rules that the engine cannot lift. The build for Google Play has to
+target 36 and lives with those rules, which are listed below.
 
 The engine gives a guest the rules of its own target where they take effect in the guest's process:
 

@@ -9,7 +9,8 @@ enum class VersionBump { NONE, BUILD, BUILD_AND_RELEASE }
  */
 object VersionBumpPolicy {
     private val PACKAGING = Regex("""^(assemble|install|bundle|build)(?!.*(UnitTest|AndroidTest)$)""")
-    private val RELEASE_PACKAGING = Regex("""^(assemble|bundle|build|(assemble|install|bundle)Release)$""")
+    private val RELEASE_PACKAGING =
+        Regex("""^(build|(assemble|bundle)(Github|Play)?|(assemble|install|bundle)(Github|Play)?Release)$""")
 
     fun bump(ci: String, noBump: String, tasks: List<String>): VersionBump {
         if (ci.toBoolean() || noBump.toBoolean()) return VersionBump.NONE

@@ -11,13 +11,18 @@ val releaseKeystore: ReleaseKeystore? =
     providers.fileContents(repositoryRoot.file(ReleaseKeystore.CONFIG)).asText.orNull
         ?.let { ReleaseKeystore.parse(it, repositoryRoot.asFile) }
 
+/** Name of the field in `BuildConfig` that tells whether this build can make separate clones and app drawer entries. */
+val INSTALLS_APPS = "INSTALLS_APPS"
+
+fun requestedTargetSdk(default: Provider<String>): Int = providers.gradleProperty("appclone.targetSdk").orElse(default).get().toInt()
+
 android {
     namespace = "com.eillance.appclone"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         applicationId = "com.eillance.appclone"
         minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = providers.gradleProperty("appclone.targetSdk").orElse(libs.versions.android.targetSdk).get().toInt()
+        targetSdk = requestedTargetSdk(libs.versions.android.targetSdk)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // The instrumented tests can check the variant that ships: -Pappclone.testBuildType=release.
@@ -32,14 +37,30 @@ android {
         }
         buildTypes.named("release") { signingConfig = signingConfigs.getByName("release") }
     }
-    buildFeatures.compose = true
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            isDefault = true
+            buildConfigField("boolean", INSTALLS_APPS, "true")
+        }
+        // Without all that needs the permission to install apps, which Google Play does not allow this kind of app.
+        create("play") {
+            applicationIdSuffix = ".play"
+            targetSdk = requestedTargetSdk(libs.versions.android.playTargetSdk)
+            buildConfigField("boolean", INSTALLS_APPS, "false")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging.resources.excludes += setOf("META-INF/*.version", "META-INF/LICENSE*", "META-INF/NOTICE*")
     lint {
-        // The app is not for Google Play; the version catalog explains the target SDK.
+        // The version catalog explains the target SDKs.
         disable += setOf("ExpiredTargetSdkVersion", "OldTargetApi")
     }
 }
@@ -67,9 +88,21 @@ val launcherTemplate = tasks.register<LauncherTemplateTask>("launcherTemplate") 
     apkDirectory = layout.settingsDirectory.dir("launcher/build/outputs/apk/release")
 }
 
+/** Tells unit tests where the manifest of their variant is. */
+class MergedManifestArgument(@get:InputFile @get:PathSensitive(PathSensitivity.NONE) val manifest: Provider<RegularFile>) :
+    CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dmerged.manifest=${manifest.get().asFile.path}")
+}
+
 val appVersion = rootProject.tasks.named<BumpVersion>("bumpVersion")
     .flatMap { it.versionFile }
     .map { AppVersion.read(it.asFile) }
+
+val collectRelease = tasks.register<CollectRelease>("collectRelease") {
+    signed = releaseKeystore != null
+    versionName = appVersion.map { it.name }
+    releaseDirectory = layout.buildDirectory.dir("release")
+}
 
 androidComponents {
     onVariants { variant ->
@@ -77,15 +110,21 @@ androidComponents {
             output.versionCode = appVersion.map { it.versionCode }
             output.versionName = appVersion.map { it.name }
         }
-        if (variant.name == "release") {
-            tasks.register<CollectRelease>("collectRelease") {
-                apkDirectory = variant.artifacts.get(SingleArtifact.APK)
-                signed = releaseKeystore != null
-                versionName = appVersion.map { it.name }
-                releaseDirectory = layout.buildDirectory.dir("release")
+        when (variant.name) {
+            "githubRelease" -> collectRelease.configure { githubApk = variant.artifacts.get(SingleArtifact.APK) }
+            "playRelease" -> collectRelease.configure {
+                playApk = variant.artifacts.get(SingleArtifact.APK)
+                playBundle = variant.artifacts.get(SingleArtifact.BUNDLE)
             }
         }
-        variant.sources.assets?.addGeneratedSourceDirectory(launcherTemplate, LauncherTemplateTask::assets)
+        if (variant.flavorName == "github") {
+            variant.sources.assets?.addGeneratedSourceDirectory(launcherTemplate, LauncherTemplateTask::assets)
+        }
+        val unitTest = "test${variant.name.replaceFirstChar(Char::uppercase)}UnitTest"
+        val manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+        tasks.withType<Test>().configureEach {
+            if (name == unitTest) jvmArgumentProviders += MergedManifestArgument(manifest)
+        }
     }
 }
 

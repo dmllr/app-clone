@@ -37,6 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.eillance.appclone.BuildConfig
 import com.eillance.appclone.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,20 +64,31 @@ fun CreateScreen(
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
                 LookFields(screen.app.packageName, draft.look, icons, Modifier.padding(16.dp)) { onEdit(draft.copy(look = it)) }
             }
-            Text(stringResource(R.string.mode_title), Modifier.padding(start = 4.dp, top = 12.dp), style = MaterialTheme.typography.titleMedium)
-            Column(Modifier.selectableGroup(), Arrangement.spacedBy(10.dp)) {
-                ModeCard(
-                    R.string.kind_profile, listOf(R.string.mode_profile_pro_ready, R.string.mode_profile_pro_updates), listOf(R.string.mode_profile_con_background),
-                    draft.mode == Mode.PROFILE, { onEdit(draft.copy(mode = Mode.PROFILE)) },
-                ) { GoogleSwitch(draft.hideGoogleServices) { onEdit(draft.copy(hideGoogleServices = it)) } }
-                ModeCard(
-                    R.string.kind_separate, listOf(R.string.mode_separate_pro_background),
-                    listOf(R.string.mode_separate_con_space, R.string.mode_separate_con_signature),
-                    draft.mode == Mode.SEPARATE, { onEdit(draft.copy(mode = Mode.SEPARATE)) },
-                ) { TextButton(onHelp, Modifier.padding(start = 42.dp, bottom = 6.dp)) { Text(stringResource(R.string.guide_open)) } }
+            if (BuildConfig.INSTALLS_APPS) {
+                ModeCards(draft, onEdit, onHelp)
+            } else {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    GoogleSwitch(draft.hideGoogleServices, Modifier.padding(16.dp)) { onEdit(draft.copy(hideGoogleServices = it)) }
+                }
             }
         }
         work?.let { WorkDialog(it) }
+    }
+}
+
+@Composable
+private fun ModeCards(draft: Draft, onEdit: (Draft) -> Unit, onHelp: () -> Unit) {
+    Text(stringResource(R.string.mode_title), Modifier.padding(start = 4.dp, top = 12.dp), style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.selectableGroup(), Arrangement.spacedBy(10.dp)) {
+        ModeCard(
+            R.string.kind_profile, listOf(R.string.mode_profile_pro_ready, R.string.mode_profile_pro_updates), listOf(R.string.mode_profile_con_background),
+            draft.mode == Mode.PROFILE, { onEdit(draft.copy(mode = Mode.PROFILE)) },
+        ) { GoogleSwitch(draft.hideGoogleServices, Modifier.padding(start = 54.dp, end = 16.dp, bottom = 14.dp)) { onEdit(draft.copy(hideGoogleServices = it)) } }
+        ModeCard(
+            R.string.kind_separate, listOf(R.string.mode_separate_pro_background),
+            listOf(R.string.mode_separate_con_space, R.string.mode_separate_con_signature),
+            draft.mode == Mode.SEPARATE, { onEdit(draft.copy(mode = Mode.SEPARATE)) },
+        ) { TextButton(onHelp, Modifier.padding(start = 42.dp, bottom = 6.dp)) { Text(stringResource(R.string.guide_open)) } }
     }
 }
 
@@ -114,9 +126,9 @@ private fun Trait(icon: Int, tint: Color, text: Int) {
 }
 
 @Composable
-private fun GoogleSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun GoogleSwitch(checked: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(start = 54.dp, end = 16.dp, bottom = 14.dp),
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).then(modifier),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

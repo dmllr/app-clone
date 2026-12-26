@@ -87,7 +87,10 @@ class AppVersionTest {
 
     @Test
     fun aDebugBuildThatPackagesTheAppBumpsTheBuildNumber() {
-        listOf("assembleDebug", ":app:assembleDebug", ":app:installDebug", "app:bundleDebug").forEach { task ->
+        listOf(
+            "assembleDebug", ":app:assembleDebug", ":app:installDebug", "app:bundleDebug",
+            ":app:assembleGithubDebug", "installPlayDebug",
+        ).forEach { task ->
             assertEquals(task, VersionBump.BUILD, bump(task))
         }
     }
@@ -95,7 +98,10 @@ class AppVersionTest {
     @Test
     fun aReleaseBuildBumpsTheReleaseNumberToo() {
         // The aggregates build every variant, the release one included.
-        listOf("assembleRelease", ":app:bundleRelease", ":app:installRelease", "build", ":app:assemble", "bundle").forEach { task ->
+        listOf(
+            "assembleRelease", ":app:bundleRelease", ":app:installRelease", "build", ":app:assemble", "bundle",
+            ":app:assembleGithubRelease", "bundlePlayRelease", "installPlayRelease", ":app:assemblePlay", "bundleGithub",
+        ).forEach { task ->
             assertEquals(task, VersionBump.BUILD_AND_RELEASE, bump(task))
         }
         assertEquals(VersionBump.BUILD_AND_RELEASE, bump("assembleDebug", "assembleRelease"))
@@ -106,6 +112,7 @@ class AppVersionTest {
         listOf(
             "check", "lint", ":app:lintDebug", ":app:testDebugUnitTest", "assembleDebugUnitTest", "assembleDebugAndroidTest",
             ":app:connectedDebugAndroidTest", ":probe:installDebug", ":launcher:assembleRelease", ":apk:test", ":build-logic:test",
+            ":app:testPlayDebugUnitTest", "assembleGithubReleaseUnitTest", ":app:connectedGithubDebugAndroidTest",
         ).forEach { task -> assertEquals(task, VersionBump.NONE, bump(task)) }
         assertEquals(VersionBump.NONE, bump())
     }

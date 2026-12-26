@@ -4,6 +4,8 @@ android-minSdk = "31"
 # The profile engine runs other apps under this app's identity, so the system applies this
 # target's rules to all of them. See docs/profile-engine.md before changing it.
 android-targetSdk = "34"
+# Google Play refuses a lower one.
+android-playTargetSdk = "36"
 
 agp = "9.5.1"
 kotlin = "2.4.21"

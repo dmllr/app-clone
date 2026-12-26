@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_obstacle_32">%1$s में सिर्फ़ 32-बिट कोड है. इसे क्लोन नहीं किया जा सकता.</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_obstacle_32">В «%1$s» есть только 32-битный код. Клонировать его нельзя.</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_obstacle_32">%1$s ne contient que du code 32 bits et ne peut pas être clonée.</string>
+</resources>

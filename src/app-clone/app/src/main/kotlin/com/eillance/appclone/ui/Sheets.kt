@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.eillance.appclone.BuildConfig
 import com.eillance.appclone.R
 import com.eillance.appclone.clone.Clone
 
@@ -127,5 +128,7 @@ fun ReadySheet(clone: Clone, model: MainViewModel, onDismiss: () -> Unit) {
 @Composable
 private fun LaunchEntryActions(clone: Clone.InProfile, model: MainViewModel, act: (() -> Unit) -> Unit) {
     Action(R.drawable.ic_home, stringResource(R.string.add_home)) { act { model.addToHome(clone) } }
-    Action(R.drawable.ic_drawer, stringResource(R.string.add_drawer), stringResource(R.string.add_drawer_text)) { act { model.addToDrawer(clone) } }
+    if (BuildConfig.INSTALLS_APPS) {
+        Action(R.drawable.ic_drawer, stringResource(R.string.add_drawer), stringResource(R.string.add_drawer_text)) { act { model.addToDrawer(clone) } }
+    }
 }

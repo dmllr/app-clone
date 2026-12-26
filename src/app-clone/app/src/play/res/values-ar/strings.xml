@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_obstacle_32">يحتوي %1$s على رمز 32 بت فقط، ولا يمكن نسخه.</string>
+</resources>
