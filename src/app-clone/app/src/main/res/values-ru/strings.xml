@@ -3,6 +3,7 @@
     <string name="home_empty_title">Любое приложение в двух экземплярах</string>
     <string name="home_empty_text">Создайте клон со своими данными, аккаунтами и настройками. Сколько угодно клонов.</string>
     <string name="new_clone">Новый клон</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
     <string name="open">Открыть</string>
     <string name="more">Действия: %1$s</string>
     <string name="back">Назад</string>
@@ -61,6 +62,7 @@
     <string name="error_install">Android отклонил установку: %1$s</string>
     <string name="error_cancelled">Отменено.</string>
     <string name="error_shortcut">Этот лаунчер не поддерживает ярлыки.</string>
+    <string name="error_browser">Нет браузера, чтобы открыть страницу.</string>
     <string name="error_profile_gone">Этот клон удалён.</string>
     <string name="unpatched">Клон создан, но в его коде остались имена оригинала: %1$s. Некоторые функции могут не работать.</string>
     <string name="guide_open">О чём спросит Android</string>

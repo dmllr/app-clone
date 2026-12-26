@@ -3,6 +3,7 @@
     <string name="home_empty_title">任意应用，轻松双开</string>
     <string name="home_empty_text">创建拥有独立数据、账号和设置的分身，数量不限。</string>
     <string name="new_clone">新建分身</string>
+    <string name="privacy_policy">隐私权政策</string>
     <string name="open">打开</string>
     <string name="more">%1$s 的选项</string>
     <string name="back">返回</string>
@@ -61,6 +62,7 @@
     <string name="error_install">Android 拒绝了安装：%1$s</string>
     <string name="error_cancelled">已取消。</string>
     <string name="error_shortcut">此桌面不支持快捷方式。</string>
+    <string name="error_browser">没有可打开此页面的浏览器。</string>
     <string name="error_profile_gone">此分身已被删除。</string>
     <string name="unpatched">分身已创建，但其代码仍在使用原应用的名称：%1$s。部分功能可能无法使用。</string>
     <string name="guide_open">Android 会询问什么</string>

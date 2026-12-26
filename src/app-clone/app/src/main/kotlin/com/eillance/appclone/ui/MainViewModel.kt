@@ -1,7 +1,10 @@
 package com.eillance.appclone.ui
 
 import android.app.Application
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.util.Log
 import android.util.LruCache
 import androidx.lifecycle.AndroidViewModel
@@ -137,6 +140,17 @@ class MainViewModel @JvmOverloads constructor(
     fun delete(clone: Clone) = work(clone.name) {
         repository.delete(clone)
         if (clone is Clone.InProfile) shortcuts.disable(clone.profile)
+    }
+
+    /** Google Play requires a way to the policy inside the app. */
+    fun openPrivacyPolicy() {
+        val page = Intent(Intent.ACTION_VIEW, Uri.parse(text(R.string.privacy_policy_url))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            getApplication<Application>().startActivity(page)
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "privacy policy", e)
+            show(text(R.string.error_browser))
+        }
     }
 
     fun dismissReady() = mutableState.update { it.copy(ready = null) }

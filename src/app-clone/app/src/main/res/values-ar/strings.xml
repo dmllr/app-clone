@@ -3,6 +3,7 @@
     <string name="home_empty_title">شغِّل أي تطبيق مرتين</string>
     <string name="home_empty_text">أنشئ نسخة لها بياناتها وحساباتها وإعداداتها الخاصة. يمكنك إنشاء أي عدد تريده.</string>
     <string name="new_clone">نسخة جديدة</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="open">فتح</string>
     <string name="more">خيارات %1$s</string>
     <string name="back">رجوع</string>
@@ -61,6 +62,7 @@
     <string name="error_install">رفض Android التثبيت: %1$s</string>
     <string name="error_cancelled">تم الإلغاء.</string>
     <string name="error_shortcut">لا تتيح هذه الشاشة الرئيسية إضافة اختصارات.</string>
+    <string name="error_browser">لا يوجد متصفح لفتح الصفحة.</string>
     <string name="error_profile_gone">تم حذف هذه النسخة.</string>
     <string name="unpatched">تم إنشاء النسخة، لكن رمزها البرمجي لا يزال يستخدم أسماء من التطبيق الأصلي: %1$s. قد لا تعمل بعض الميزات.</string>
     <string name="guide_open">ما الذي سيسألك عنه Android</string>

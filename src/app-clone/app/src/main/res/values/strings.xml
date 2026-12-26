@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">App Clone</string>
+    <string name="privacy_policy_url" translatable="false">https://github.com/dmllr/app-clone/blob/master/docs/play-store/privacy-policy.md</string>
     <string name="home_empty_title">Run any app twice</string>
     <string name="home_empty_text">Make a clone with its own data, accounts and settings. Make as many as you like.</string>
     <string name="new_clone">New clone</string>
+    <string name="privacy_policy">Privacy policy</string>
     <string name="open">Open</string>
     <string name="more">Options for %1$s</string>
     <string name="back">Back</string>
@@ -62,6 +64,7 @@
     <string name="error_install">Android refused the installation: %1$s</string>
     <string name="error_cancelled">Cancelled.</string>
     <string name="error_shortcut">This launcher does not support shortcuts.</string>
+    <string name="error_browser">There is no browser to open the page.</string>
     <string name="error_profile_gone">This clone was deleted.</string>
     <string name="unpatched">Created, but its code still uses names of the original: %1$s. Some features may not work.</string>
     <string name="guide_open">What Android will ask</string>

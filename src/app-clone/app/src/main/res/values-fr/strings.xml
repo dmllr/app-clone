@@ -3,6 +3,7 @@
     <string name="home_empty_title">Utilisez vos applis en double</string>
     <string name="home_empty_text">Créez un clone avec ses propres données, comptes et paramètres. Autant que vous voulez.</string>
     <string name="new_clone">Nouveau clone</string>
+    <string name="privacy_policy">Règles de confidentialité</string>
     <string name="open">Ouvrir</string>
     <string name="more">Options de %1$s</string>
     <string name="back">Retour</string>
@@ -61,6 +62,7 @@
     <string name="error_install">Android a refusé l’installation : %1$s</string>
     <string name="error_cancelled">Annulé.</string>
     <string name="error_shortcut">Cet écran d’accueil ne prend pas en charge les raccourcis.</string>
+    <string name="error_browser">Aucun navigateur ne peut ouvrir la page.</string>
     <string name="error_profile_gone">Ce clone a été supprimé.</string>
     <string name="unpatched">Clone créé, mais son code utilise encore des noms de l’original : %1$s. Certaines fonctions risquent de ne pas marcher.</string>
     <string name="guide_open">Ce qu’Android va demander</string>

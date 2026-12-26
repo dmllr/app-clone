@@ -3,6 +3,7 @@
     <string name="home_empty_title">Usa cualquier app por partida doble</string>
     <string name="home_empty_text">Crea un clon con sus propios datos, cuentas y ajustes. Tantos como quieras.</string>
     <string name="new_clone">Nuevo clon</string>
+    <string name="privacy_policy">Política de privacidad</string>
     <string name="open">Abrir</string>
     <string name="more">Opciones de %1$s</string>
     <string name="back">Atrás</string>
@@ -61,6 +62,7 @@
     <string name="error_install">Android ha rechazado la instalación: %1$s</string>
     <string name="error_cancelled">Cancelado.</string>
     <string name="error_shortcut">Este launcher no admite accesos directos.</string>
+    <string name="error_browser">No hay ningún navegador para abrir la página.</string>
     <string name="error_profile_gone">Este clon se ha eliminado.</string>
     <string name="unpatched">Creado, pero su código aún usa nombres de la original: %1$s. Puede que algunas funciones no vayan bien.</string>
     <string name="guide_open">Qué preguntará Android</string>

@@ -3,6 +3,7 @@
     <string name="home_empty_title">Jede App doppelt nutzen</string>
     <string name="home_empty_text">Erstelle einen Klon mit eigenen Daten, Konten und Einstellungen. So viele du willst.</string>
     <string name="new_clone">Neuer Klon</string>
+    <string name="privacy_policy">Datenschutzerklärung</string>
     <string name="open">Öffnen</string>
     <string name="more">Optionen für %1$s</string>
     <string name="back">Zurück</string>
@@ -61,6 +62,7 @@
     <string name="error_install">Android hat die Installation abgelehnt: %1$s</string>
     <string name="error_cancelled">Abgebrochen.</string>
     <string name="error_shortcut">Dieser Launcher unterstützt keine Verknüpfungen.</string>
+    <string name="error_browser">Es gibt keinen Browser, der die Seite öffnen kann.</string>
     <string name="error_profile_gone">Dieser Klon wurde gelöscht.</string>
     <string name="unpatched">Erstellt, aber der Code verwendet noch Namen des Originals: %1$s. Manche Funktionen gehen eventuell nicht.</string>
     <string name="guide_open">Was Android fragen wird</string>

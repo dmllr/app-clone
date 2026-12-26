@@ -3,6 +3,7 @@
     <string name="home_empty_title">Use qualquer app em dobro</string>
     <string name="home_empty_text">Crie um clone com dados, contas e configurações próprios. Quantos você quiser.</string>
     <string name="new_clone">Novo clone</string>
+    <string name="privacy_policy">Política de Privacidade</string>
     <string name="open">Abrir</string>
     <string name="more">Opções de %1$s</string>
     <string name="back">Voltar</string>
@@ -61,6 +62,7 @@
     <string name="error_install">O Android recusou a instalação: %1$s</string>
     <string name="error_cancelled">Cancelado.</string>
     <string name="error_shortcut">Esta tela inicial não aceita atalhos.</string>
+    <string name="error_browser">Não há um navegador para abrir a página.</string>
     <string name="error_profile_gone">Este clone foi excluído.</string>
     <string name="unpatched">Criado, mas o código ainda usa nomes do original: %1$s. Alguns recursos podem não funcionar.</string>
     <string name="guide_open">O que o Android vai perguntar</string>

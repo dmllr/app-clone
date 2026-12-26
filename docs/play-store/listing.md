@@ -58,7 +58,7 @@ in the order of their numbers. They show the Play build with clones of the probe
 | Type, price | App, free |
 | Category | Tools |
 | Website | https://github.com/dmllr/app-clone |
-| Privacy policy | The public address of `privacy-policy.md` |
+| Privacy policy | https://github.com/dmllr/app-clone/blob/master/docs/play-store/privacy-policy.md, also linked from the main screen |
 
 ## App content
 

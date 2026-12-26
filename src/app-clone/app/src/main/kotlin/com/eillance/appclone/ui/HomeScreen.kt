@@ -56,7 +56,15 @@ fun HomeScreen(state: UiState, model: MainViewModel, snackbar: SnackbarHostState
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) }, scrollBehavior = scroll) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) },
+                actions = {
+                    IconButton(onClick = model::openPrivacyPolicy) { Icon(painterResource(R.drawable.ic_shield), stringResource(R.string.privacy_policy)) }
+                },
+                scrollBehavior = scroll,
+            )
+        },
         floatingActionButton = {
             // The empty screen has a button of its own.
             if (!state.clones.isNullOrEmpty()) {

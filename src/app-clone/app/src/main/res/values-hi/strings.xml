@@ -3,6 +3,7 @@
     <string name="home_empty_title">कोई भी ऐप्लिकेशन दो बार चलाएं</string>
     <string name="home_empty_text">ऐसा क्लोन बनाएं जिसका डेटा, खाते और सेटिंग अलग हों. जितने चाहें उतने बनाएं.</string>
     <string name="new_clone">नया क्लोन</string>
+    <string name="privacy_policy">निजता नीति</string>
     <string name="open">खोलें</string>
     <string name="more">%1$s के विकल्प</string>
     <string name="back">वापस जाएं</string>
@@ -61,6 +62,7 @@
     <string name="error_install">Android ने इंस्टॉल करने से मना कर दिया: %1$s</string>
     <string name="error_cancelled">रद्द किया गया.</string>
     <string name="error_shortcut">इस लॉन्चर में शॉर्टकट की सुविधा नहीं है.</string>
+    <string name="error_browser">पेज खोलने के लिए कोई ब्राउज़र नहीं है.</string>
     <string name="error_profile_gone">यह क्लोन मिटा दिया गया है.</string>
     <string name="unpatched">क्लोन बन गया, लेकिन इसके कोड में अब भी मूल ऐप्लिकेशन के नाम हैं: %1$s. हो सकता है कि कुछ सुविधाएं काम न करें.</string>
     <string name="guide_open">Android क्या पूछेगा</string>
