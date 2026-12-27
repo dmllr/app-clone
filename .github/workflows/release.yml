@@ -47,10 +47,10 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEYSTORE_ALIAS KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
               echo "::error::The secret $name is missing, and a release needs a key (see README.md)"
               exit 1
@@ -62,7 +62,7 @@ jobs:
           {
             entry storeFile "$RUNNER_TEMP/release.jks"
             entry storePassword "$KEYSTORE_PASSWORD"
-            entry keyAlias "$KEY_ALIAS"
+            entry keyAlias "$KEYSTORE_ALIAS"
             entry keyPassword "$KEY_PASSWORD"
           } > keystore.config
 

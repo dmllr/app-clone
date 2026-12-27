@@ -139,7 +139,7 @@ The workflow takes the key from these secrets (*Settings → Secrets and variabl
 |---|---|
 | `KEYSTORE_BASE64` | The keystore: `base64 -w0 app-clone.jks`, or in PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes("app-clone.jks"))` |
 | `KEYSTORE_PASSWORD` | `storePassword` |
-| `KEY_ALIAS` | `keyAlias` |
+| `KEYSTORE_ALIAS` | `keyAlias` |
 | `KEY_PASSWORD` | `keyPassword` |
 
 Started by hand (*Actions → Release → Run workflow*), it only builds and keeps the files with its run: a dry run. The bundle is
