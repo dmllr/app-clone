@@ -75,6 +75,8 @@ in the order of their numbers. They show the Play build with clones of the probe
 **`QUERY_ALL_PACKAGES`.** The core purpose of App Clone is to run a second copy of any installed app that the user chooses. It
 has to list the installed apps for this choice, and to read the components of the chosen one in order to run it. The apps are
 not known in advance, so `<queries>` cannot name them. The list never leaves the device.
+Usage: app functionality. The form also asks for a video: `4-app-list.mp4` shows an app being chosen from the list and its
+clone being opened.
 
 **Opt-out of other apps.** App Clone is an on-device Android container app. It checks every app for `REQUIRE_SECURE_ENV` when a
 profile is made and whenever one starts, and does not load an app that declares it.
@@ -86,8 +88,8 @@ videos show this with the probe app; upload them (for example unlisted on YouTub
 | Type | Use case in the form | Description | If the system defers or interrupts it | Video |
 |---|---|---|---|---|
 | `mediaPlayback` | Media playback | A music or podcast app that the user runs as a clone plays on after they leave it | The playback that the user started stays silent or breaks off | `1-media-playback.mp4` |
-| `microphone` | Background audio access | A voice recorder that the user runs as a clone records on after they leave it, until they stop it | The recording misses its beginning or is cut off, and cannot be repeated | `2-microphone.mp4` |
-| `dataSync` | Local processing: import or export | An app that the user runs as a clone finishes the export they started after they leave it | The exported file is late or incomplete | `3-data-sync.mp4` |
+| `microphone` | Background audio input | A voice recorder that the user runs as a clone records on after they leave it, until they stop it | The recording misses its beginning or is cut off, and cannot be repeated | `2-microphone.mp4` |
+| `dataSync` | Importing, exporting | An app that the user runs as a clone finishes the export they started after they leave it | The exported file is late or incomplete | `3-data-sync.mp4` |
 
 `shortService` needs no permission, and Google Play exempts it from the criteria. App Clone uses it for a moment when a cloned
 app starts a service of a type that this build does not have; the service then runs on in the background.
